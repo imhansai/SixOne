@@ -93,6 +93,24 @@ struct HistoryFilterPopoverTests {
         #expect(fixture.context.store.filter == .none, "渲染弹层不该改动筛选条件")
     }
 
+    @Test("滚动容器固定文档宽度，右侧留出滚动条通道")
+    func scrollContainerReservesScrollerLane() async throws {
+        let fixture = try await makeHost(
+            groups: (0..<20).map { "Group \($0)" },
+            sources: (0..<18).map { "com.example.app\($0)" }
+        )
+        defer { fixture.window.orderOut(nil) }
+        fixture.host.layoutSubtreeIfNeeded()
+        await Wait.settle(milliseconds: 150)
+
+        let scrollView = try #require(OffscreenHost.findScrollView(in: fixture.host))
+        let document = try #require(scrollView.documentView)
+        #expect(document.isFlipped, "document 应顶对齐")
+        #expect(document.frame.width == HistoryFilterPopover.documentWidth)
+        #expect(document.frame.width < scrollView.bounds.width, "右侧应留出滚动条通道")
+        #expect(document.frame.minX == 0, "document 应左对齐，滚动条不挤内容")
+    }
+
     @Test("选项多时内容长高到上限后改为滚动")
     func contentGrowsThenScrolls() async throws {
         let short = try await makeHost(

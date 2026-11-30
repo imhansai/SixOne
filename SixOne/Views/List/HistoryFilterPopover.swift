@@ -12,6 +12,9 @@ struct HistoryFilterPopover: View {
     /// 内容高度上限；超出后在弹层内滚动。
     static let maximumContentHeight: CGFloat = 480
 
+    /// 弹层文档宽度（不含右侧滚动条通道）。
+    static var documentWidth: CGFloat { Metrics.documentWidth }
+
     let context: PanelContext
 
     private var store: HistoryListStore { context.store }
@@ -41,11 +44,15 @@ struct HistoryFilterPopover: View {
         static let chipIconSize: CGFloat = 14
         static let chipSpacing: CGFloat = 6
         static let gridSpacing: CGFloat = 6
-        /// 常驻的滚动条通道，展开时列宽不跟着变。
+        /// 滚动条通道；document 比视口窄这一块。
         static let scrollbarLane: CGFloat = 16
 
         static var contentWidth: CGFloat {
             contentPadding * 2 + chipWidth * 3 + gridSpacing * 2 + scrollbarLane
+        }
+
+        static var documentWidth: CGFloat {
+            contentWidth - scrollbarLane
         }
 
         /// chip 内文字可用宽度：列宽减左右内边距、图标与两侧间距。
@@ -79,16 +86,18 @@ struct HistoryFilterPopover: View {
     }
 
     var body: some View {
-        ScrollView(.vertical, showsIndicators: true) {
+        FilterScrollContainer(
+            documentWidth: Self.documentWidth,
+            documentHeight: contentHeight
+        ) {
             content
         }
-        .frame(width: Metrics.contentWidth)
-        .frame(height: min(contentHeight, Self.maximumContentHeight))
+        .frame(width: Metrics.contentWidth, height: viewportHeight)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Localizer.string("Filters"))
     }
 
-    /// 与三列固定宽网格同步的内容高度；超过上限由 ScrollView 接管。
+    /// 与三列固定宽网格同步的内容高度；超过上限由滚动容器接管。
     private var contentHeight: CGFloat {
         var counts: [Int] = [ClipboardItemKind.allCases.count]
         if !sourceApps.isEmpty {
@@ -96,7 +105,18 @@ struct HistoryFilterPopover: View {
         }
         if !groups.isEmpty { counts.append(groups.count) }
         counts.append(HistoryDateRange.allCases.count)
+        return height(forSections: counts)
+    }
 
+    private var viewportHeight: CGFloat {
+        min(contentHeight, Self.maximumContentHeight)
+    }
+
+    private var isIncreasedContrast: Bool {
+        colorSchemeContrast == .increased
+    }
+
+    private func height(forSections counts: [Int]) -> CGFloat {
         let sectionHeights = counts.map { count -> CGFloat in
             let rows = CGFloat((count + 2) / 3)
             return Metrics.sectionTitleHeight
@@ -220,7 +240,7 @@ struct HistoryFilterPopover: View {
     ) -> some View {
         let appearance = FilterChipAppearance(
             isSelected: isSelected,
-            isIncreasedContrast: colorSchemeContrast == .increased
+            isIncreasedContrast: isIncreasedContrast
         )
         let button = Button(action: action) {
             HStack(spacing: Metrics.chipSpacing) {
@@ -277,6 +297,86 @@ struct HistoryFilterPopover: View {
     /// 点选只改筛选，不替用户关弹层；连续多选不用反复打开。
     private func apply(_ filter: HistoryFilter) {
         actions?.panelDidRequestHistoryFilter(filter)
+    }
+}
+
+/// 弹层滚动容器：document 固定宽度、左对齐，滚动条只缩视口，不移动内容。
+private struct FilterScrollContainer<Content: View>: NSViewRepresentable {
+    let documentWidth: CGFloat
+    let documentHeight: CGFloat
+    let content: Content
+
+    init(
+        documentWidth: CGFloat,
+        documentHeight: CGFloat,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.documentWidth = documentWidth
+        self.documentHeight = documentHeight
+        self.content = content()
+    }
+
+    func makeNSView(context: Context) -> HostView {
+        let host = HostView()
+        host.update(content: content, documentSize: documentSize)
+        return host
+    }
+
+    func updateNSView(_ nsView: HostView, context: Context) {
+        nsView.update(content: content, documentSize: documentSize)
+    }
+
+    private var documentSize: CGSize {
+        CGSize(width: documentWidth, height: documentHeight)
+    }
+
+    final class FlippedView: NSView {
+        override var isFlipped: Bool { true }
+    }
+
+    final class HostView: NSView {
+        private let scrollView = NSScrollView()
+        private let document = FlippedView()
+        private var hostingView: NSHostingView<Content>?
+
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            scrollView.borderType = .noBorder
+            scrollView.drawsBackground = false
+            scrollView.hasVerticalScroller = true
+            scrollView.hasHorizontalScroller = false
+            scrollView.autohidesScrollers = true
+            scrollView.automaticallyAdjustsContentInsets = false
+            scrollView.documentView = document
+            addSubview(scrollView)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        override func layout() {
+            super.layout()
+            scrollView.frame = bounds
+        }
+
+        func update(content: Content, documentSize: CGSize) {
+            let hosting: NSHostingView<Content>
+            if let hostingView {
+                hostingView.rootView = content
+                hosting = hostingView
+            } else {
+                hosting = NSHostingView(rootView: content)
+                hostingView = hosting
+                document.addSubview(hosting)
+            }
+            let frame = NSRect(origin: .zero, size: documentSize)
+            document.frame = frame
+            hosting.frame = frame
+            needsLayout = true
+            scrollView.reflectScrolledClipView(scrollView.contentView)
+        }
     }
 }
 
