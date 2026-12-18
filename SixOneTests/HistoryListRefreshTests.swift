@@ -574,6 +574,28 @@ struct HistoryListRefreshTests {
         #expect(store.pinnedRowCount == 1)
     }
 
+    @Test("调整置顶顺序后整窗重载，列表按新顺序展示")
+    func reordersPinnedRowsAfterSwap() async throws {
+        let harness = try Harness(itemCount: 3)
+        let writer = ClipboardHistoryWriter(
+            container: harness.container,
+            events: harness.events
+        )
+        #expect(writer.setPinned(id: harness.itemIDs[0], isPinned: true))
+        #expect(writer.setPinned(id: harness.itemIDs[1], isPinned: true))
+        await settle(harness.store)
+        #expect(harness.store.rows.prefix(2).map(\.id) == [
+            harness.itemIDs[1], harness.itemIDs[0],
+        ])
+        #expect(harness.store.pinnedRowCount == 2)
+
+        #expect(writer.swapPinnedOrder(id: harness.itemIDs[0], with: harness.itemIDs[1]))
+        await settle(harness.store)
+        #expect(harness.store.rows.prefix(2).map(\.id) == [
+            harness.itemIDs[0], harness.itemIDs[1],
+        ])
+    }
+
     /// 等事件链路走完：先等串行事件链，再等它挂起的加载；固定轮询或 sleep 都等不准。
     private func settle(_ store: HistoryListStore) async {
         await store.waitForPendingEvents()

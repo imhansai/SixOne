@@ -93,6 +93,9 @@ final class PanelKeyActionExecutor {
         case .pasteVisibleGroupFile(let offset, let asPlainText):
             itemActions.pasteVisibleGroupFile(offset: offset, asPlainText: asPlainText)
 
+        case .movePinned(let delta):
+            itemActions.moveSelectedPinned(by: delta)
+
         case .stepPreview(let delta):
             cursor.stepPreview(direction: delta)
         case .jumpPreview(let index):

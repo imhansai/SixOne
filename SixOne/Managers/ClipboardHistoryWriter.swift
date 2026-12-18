@@ -144,8 +144,37 @@ final class ClipboardHistoryWriter {
     func setPinned(id: UUID, isPinned: Bool) -> Bool {
         guard let item = fetchPinnedItem(id: id) else { return false }
         guard (item.pinnedAt != nil) != isPinned else { return true }
-        item.pinnedAt = isPinned ? Date() : nil
+        if isPinned {
+            guard let pinned = fetchPinnedItems() else { return false }
+            // 新置顶排最前，原置顶顺序整体后移并归一化。
+            for (order, other) in pinned.enumerated() {
+                other.pinOrder = order + 1
+            }
+            item.pinOrder = 0
+            item.pinnedAt = Date()
+        } else {
+            item.pinnedAt = nil
+            item.pinOrder = 0
+        }
         guard save("设置置顶") else { return false }
+        events.post(.pinChanged(id: id))
+        return true
+    }
+
+    /// 交换两条置顶条目的位置；先归一化，兼容旧库同序数据。
+    @discardableResult
+    func swapPinnedOrder(id: UUID, with neighborID: UUID) -> Bool {
+        guard id != neighborID,
+              let pinned = fetchPinnedItems(),
+              let index = pinned.firstIndex(where: { $0.id == id }),
+              let neighborIndex = pinned.firstIndex(where: { $0.id == neighborID })
+        else { return false }
+        for (order, item) in pinned.enumerated() {
+            item.pinOrder = order
+        }
+        pinned[index].pinOrder = neighborIndex
+        pinned[neighborIndex].pinOrder = index
+        guard save("调整置顶顺序") else { return false }
         events.post(.pinChanged(id: id))
         return true
     }
@@ -345,8 +374,22 @@ final class ClipboardHistoryWriter {
     private func fetchPinnedItem(id: UUID) -> ClipboardItem? {
         var descriptor = FetchDescriptor<ClipboardItem>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1
-        descriptor.propertiesToFetch = [\.id, \.pinnedAt]
+        descriptor.propertiesToFetch = [\.id, \.pinnedAt, \.pinOrder]
         return fetchLogged("按 id 取置顶状态") { try context.fetch(descriptor).first }
+    }
+
+    /// 按显示顺序取置顶条目的排序字段。
+    private func fetchPinnedItems() -> [ClipboardItem]? {
+        var descriptor = FetchDescriptor<ClipboardItem>(
+            predicate: #Predicate { $0.pinnedAt != nil },
+            sortBy: [
+                SortDescriptor(\.pinOrder),
+                SortDescriptor(\.pinnedAt, order: .reverse),
+                SortDescriptor(\.recencyID, order: .reverse),
+            ]
+        )
+        descriptor.propertiesToFetch = [\.id, \.pinnedAt, \.pinOrder, \.recencyID]
+        return fetchLogged("取置顶条目", { try context.fetch(descriptor) })
     }
 
     /// 按 id 取轻量条目：本次取数不读大字段。
@@ -357,6 +400,7 @@ final class ClipboardHistoryWriter {
         descriptor.propertiesToFetch = [
             \.id, \.kindRaw, \.titleSnapshot, \.alias, \.filePath, \.filePaths,
             \.securityScopeBookmark, \.securityScopeBookmarks, \.collectionID, \.pinnedAt,
+            \.pinOrder,
         ]
         return fetchLogged("按 id 取轻量条目") { try context.fetch(descriptor).first }
     }

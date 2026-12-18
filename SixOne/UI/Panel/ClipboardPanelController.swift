@@ -269,6 +269,10 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate, PanelActionHan
         itemActions.togglePin(id: id)
     }
 
+    func panelDidRequestMovePinned(id: UUID, direction: PinMoveDirection) {
+        itemActions.movePinned(id: id, direction: direction)
+    }
+
     func panelDidRequestAssignCollection(itemID: UUID, collectionID: UUID?) {
         let currentCollectionID = manager.fetchLightItem(id: itemID)?.collectionID
         guard currentCollectionID != collectionID else { return }

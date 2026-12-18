@@ -94,6 +94,7 @@ enum PanelKeyAction: Equatable {
     case pasteVisibleGroupFile(offset: Int, asPlainText: Bool)
 
     // 移动
+    case movePinned(by: Int)
     case stepPreview(by: Int)
     case jumpPreview(to: Int)
     case jumpPreviewToOldest

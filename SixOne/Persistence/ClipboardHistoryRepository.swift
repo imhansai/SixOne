@@ -103,7 +103,7 @@ nonisolated struct HistoryWindow: Sendable, Equatable {
 }
 
 nonisolated protocol ClipboardHistoryRepository: Sendable {
-    /// 置顶段按置顶时间倒序在前，未置顶按 recencyID 倒序在后。
+    /// 置顶段按手动顺序在前（旧数据按置顶时间兜底），未置顶按 recencyID 倒序在后。
     func window(query: HistoryQuery, limit: Int) async throws -> HistoryWindow
 
     /// 最近 `limit` 条未置顶行快照，按 recencyID 倒序；query 为空表示浏览全部。
@@ -141,6 +141,7 @@ actor SwiftDataHistoryRepository: ClipboardHistoryRepository {
 
         var pinnedDescriptor = FetchDescriptor<ClipboardItem>(
             sortBy: [
+                SortDescriptor(\ClipboardItem.pinOrder),
                 SortDescriptor(\ClipboardItem.pinnedAt, order: .reverse),
                 SortDescriptor(\ClipboardItem.recencyID, order: .reverse),
             ]

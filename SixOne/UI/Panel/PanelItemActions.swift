@@ -255,6 +255,20 @@ final class PanelItemActions {
         manager.setPinned(id: id, isPinned: !isPinned)
     }
 
+    func moveSelectedPinned(by delta: Int) {
+        guard let id = cursor.selectedItemID else { return }
+        movePinned(id: id, direction: delta < 0 ? .up : .down)
+    }
+
+    func movePinned(id: UUID, direction: PinMoveDirection) {
+        guard let index = store.rows.firstIndex(where: { $0.id == id }),
+              index < store.pinnedRowCount
+        else { return }
+        let neighborIndex = index + direction.offset
+        guard neighborIndex >= 0, neighborIndex < store.pinnedRowCount else { return }
+        manager.swapPinnedOrder(id: id, with: store.rows[neighborIndex].id)
+    }
+
     // MARK: - 删除 / 清空
 
     func requestDelete(id: UUID) {

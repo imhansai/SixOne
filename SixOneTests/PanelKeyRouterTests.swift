@@ -394,4 +394,24 @@ struct PanelKeyRouterTests {
         #expect(route(PanelKeyCode.space, [], PanelKeyContext(hasSelection: true))
             == .panel(.openPreviewForSelection))
     }
+
+    @Test("列表态 ⌥↑ / ⌥↓ 调整置顶顺序，重复与其它层级不触发")
+    func optionArrowsMovePinned() {
+        let list = PanelKeyContext(hasSelection: true)
+        #expect(route(PanelKeyCode.up, .option, list) == .panel(.movePinned(by: -1)))
+        #expect(route(PanelKeyCode.down, .option, list) == .panel(.movePinned(by: 1)))
+        #expect(route(PanelKeyCode.up, .option) == .panel(.consume), "无选中时吞掉")
+        #expect(
+            PanelKeyRouter.route(
+                PanelKeyPress(keyCode: PanelKeyCode.down, modifiers: .option, isARepeat: true),
+                context: list
+            ) == .panel(.consume),
+            "长按重复会读到重载前的旧行，直接吞掉"
+        )
+
+        let searching = PanelKeyContext(hasSelection: true, isSearchFocused: true)
+        #expect(route(PanelKeyCode.up, .option, searching) == .standard)
+        #expect(route(PanelKeyCode.down, .option, searching) == .standard)
+        #expect(route(PanelKeyCode.up, .option, itemPreview()) == .standard)
+    }
 }

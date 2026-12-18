@@ -5,6 +5,14 @@
 import AppKit
 import Foundation
 
+/// 置顶区内的移动方向。
+enum PinMoveDirection {
+    case up
+    case down
+
+    var offset: Int { self == .up ? -1 : 1 }
+}
+
 /// 条目级动作：粘贴、删除、复制、打开、分享与缩略图刷新。
 protocol ItemActionHandling: AnyObject {
     func panelDidActivate(id: UUID, asPlainText: Bool)
@@ -29,6 +37,8 @@ protocol ItemActionHandling: AnyObject {
     func panelDidRequestAssignCollection(itemID: UUID, collectionID: UUID?)
     /// 切换置顶状态。
     func panelDidRequestTogglePin(id: UUID)
+    /// 在当前置顶区内上移或下移。
+    func panelDidRequestMovePinned(id: UUID, direction: PinMoveDirection)
     /// 新建分组并把当前条目移进去。
     func panelDidRequestNewCollection(assigningItemID: UUID)
     /// 搜索命中回到历史列表：清空搜索并定位该条目。

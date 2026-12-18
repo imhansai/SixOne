@@ -79,6 +79,24 @@ struct ClipboardHistoryRepositoryTests {
         #expect(!window.hasOlder)
     }
 
+    @Test("置顶段优先按手动顺序排列，同序时回落到置顶时间倒序")
+    func windowOrdersPinnedByManualOrder() async throws {
+        let env = try Env { context in
+            let first = ClipboardItem(kind: .text, text: "a")
+            first.pinnedAt = Date(timeIntervalSince1970: 300)
+            first.pinOrder = 1
+            context.insert(first)
+            let second = ClipboardItem(kind: .text, text: "b")
+            second.pinnedAt = Date(timeIntervalSince1970: 100)
+            second.pinOrder = 0
+            context.insert(second)
+            return [first, second]
+        }
+
+        let window = try await env.repository.window(query: HistoryQuery(text: ""), limit: 10)
+        #expect(window.pinned.map(\.id) == [env.items[1].id, env.items[0].id])
+    }
+
     @Test("未置顶读取排除置顶：latest 与游标补位都跳过")
     func unpinnedReadsExcludePinned() async throws {
         let env = try Env { context in

@@ -3,6 +3,7 @@
 //  SixOneTests
 //  条目动作词汇表：菜单顺序、备用项归属、标题非空。
 
+import AppKit
 import Testing
 @testable import SixOne
 
@@ -154,6 +155,50 @@ struct ItemCommandTests {
         #expect(ItemCommand.pin.title(alias: nil, isPinned: true) == Localizer.string("Unpin"))
         #expect(!ItemCommand.pin.isAlternate)
         #expect(ItemCommand.pin.keyEquivalent == nil)
+    }
+
+    @Test("置顶条目可按边界出现上移 / 下移，带 ⌥ 方向键")
+    func pinMoveEntriesFollowAvailability() {
+        #expect(
+            !ItemCommand.rowMenuLayout(for: .text)
+                .contains(.command(.movePinUp))
+        )
+        #expect(
+            ItemCommand.rowMenuLayout(for: .text, canMovePinUp: true) == [
+                .command(.paste),
+                .command(.pasteAsPlainText),
+                .command(.copy),
+                .command(.copyAsPlainText),
+                .separator,
+                .command(.pin),
+                .command(.movePinUp),
+                .command(.editAlias),
+                .command(.moveToGroup),
+                .separator,
+                .command(.delete),
+            ]
+        )
+        #expect(
+            ItemCommand.rowMenuLayout(for: .text, canMovePinUp: true, canMovePinDown: true)
+                .prefix(9) == [
+                    .command(.paste),
+                    .command(.pasteAsPlainText),
+                    .command(.copy),
+                    .command(.copyAsPlainText),
+                    .separator,
+                    .command(.pin),
+                    .command(.movePinUp),
+                    .command(.movePinDown),
+                    .command(.editAlias),
+                ]
+        )
+
+        #expect(ItemCommand.movePinUp.title == Localizer.string("Move Up"))
+        #expect(ItemCommand.movePinDown.title == Localizer.string("Move Down"))
+        #expect(ItemCommand.movePinUp.keyEquivalent == String(UnicodeScalar(NSUpArrowFunctionKey)!))
+        #expect(ItemCommand.movePinDown.keyEquivalent == String(UnicodeScalar(NSDownArrowFunctionKey)!))
+        #expect(ItemCommand.movePinUp.modifiers == .option)
+        #expect(ItemCommand.movePinDown.modifiers == .option)
     }
 
     @Test("只有整条文件动作需要「文件还在」这一前提")

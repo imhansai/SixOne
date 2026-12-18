@@ -111,6 +111,41 @@ struct RowMenuBuilderTests {
         #expect(pinnedMenu.items.contains { $0.title == Localizer.string("Unpin") })
     }
 
+    @Test("置顶条目可移动时菜单出现上移 / 下移，动作落到面板")
+    func pinMoveMenuItemsFollowAvailability() throws {
+        let harness = try ClipboardHarness()
+        let item = try insert(ClipboardItem(kind: .text, text: "置顶排序"), into: harness)
+        item.pinnedAt = Date()
+        let spy = SpyItemActions()
+        var availability = (canMoveUp: true, canMoveDown: true)
+        let builder = RowMenuBuilder(
+            manager: harness.manager,
+            fileCapabilities: makeCache(),
+            panelActions: { spy },
+            selectRow: { _ in },
+            copyFeedback: { _ in },
+            copyItem: { _ in },
+            copyItemAsPlainText: { _ in },
+            deleteRow: { _ in },
+            pinMoveAvailability: { _ in availability }
+        )
+        let anchor = RowInteractionHost.HostView()
+
+        let menu = builder.makeMenu(for: HistoryRow(item), anchor: anchor)
+        #expect(menu.items.contains { $0.title == Localizer.string("Move Up") })
+        #expect(menu.items.contains { $0.title == Localizer.string("Move Down") })
+        try run(ItemCommand.movePinUp, in: menu)
+        #expect(spy.pinMove?.id == item.id)
+        #expect(spy.pinMove?.direction == .up)
+        try run(ItemCommand.movePinDown, in: menu)
+        #expect(spy.pinMove?.direction == .down)
+
+        availability = (canMoveUp: false, canMoveDown: false)
+        let hiddenMenu = builder.makeMenu(for: HistoryRow(item), anchor: anchor)
+        #expect(!hiddenMenu.items.contains { $0.title == Localizer.string("Move Up") })
+        #expect(!hiddenMenu.items.contains { $0.title == Localizer.string("Move Down") })
+    }
+
     @Test("移到分组子菜单：未分组、各分组与新建分组，当前归属打勾")
     func moveToGroupSubmenu() throws {
         let harness = try ClipboardHarness()
@@ -301,6 +336,7 @@ struct RowMenuBuilderTests {
         var newGroupItemID: UUID?
         var locatedItemID: UUID?
         var pinnedItemID: UUID?
+        var pinMove: (id: UUID, direction: PinMoveDirection)?
 
         func panelDidActivate(id: UUID, asPlainText: Bool) {}
         func panelDidPasteAsPlainText(id: UUID) {}
@@ -317,6 +353,10 @@ struct RowMenuBuilderTests {
 
         func panelDidRequestTogglePin(id: UUID) {
             pinnedItemID = id
+        }
+
+        func panelDidRequestMovePinned(id: UUID, direction: PinMoveDirection) {
+            pinMove = (id, direction)
         }
 
         func panelDidRequestAssignCollection(itemID: UUID, collectionID: UUID?) {

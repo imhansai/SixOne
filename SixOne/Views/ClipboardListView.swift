@@ -212,6 +212,13 @@ struct ClipboardListView: View {
                     upTo: store.windowLimit
                 ) else { return false }
                 return rank < store.windowLimit
+            },
+            pinMoveAvailability: { row in
+                guard row.isPinned,
+                      let index = store.rows.firstIndex(where: { $0.id == row.id }),
+                      index < store.pinnedRowCount
+                else { return (false, false) }
+                return (index > 0, index + 1 < store.pinnedRowCount)
             }
         )
     }

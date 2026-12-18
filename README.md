@@ -10,7 +10,7 @@ macOS 菜单栏剪贴板历史工具。按 `⌃⌘V`（默认）唤出浮层面�
 - 预览：文本（富文本、就地编辑、`⌘F` 查找）、图片（缩放 / 平移）、文件（图片 / 视频 / 网页 / PDF / 文本 / Quick Look）、多文件列表（组内按名称 / 路径筛选）、链接、颜色。文件与磁盘图片预览底部显示来源路径，可拖选片段或一键拷贝完整路径。
 - 用户分组：在「更多操作 → 分组」里新建、按组重命名 / 删除；分组顺序按创建顺序，拖拽排序已移除。筛选弹层的分组区可选择多个分组；行右键菜单仍可把条目移到分组，或新建分组并直接移入。全部视图里，已分组条目的副标题会带一个很轻的分组名标记；移入成功且行仍留在当前视图时给短暂提示。分组筛选跨收起 / 唤出保留；若收起期间有新复制，唤出时自动清除全部筛选。删除分组后条目回到未分组。
 - 条目动作：复制回剪贴板、粘贴进上一个应用（合成 `⌘V`）、分享、用默认应用打开 / 在访达中显示、移动到分组、置顶 / 取消置顶、删除、纯文本拷贝 / 粘贴（`⇧⌘C` / `⇧⌘V`）。上一个应用已退出或未回到前台时，只提示音并把内容留在剪贴板，不会粘进当前前台应用。
-- 置顶：行右键菜单可置顶或取消置顶。置顶条目始终排在列表最前，按置顶时间倒序，副标题带小图钉标记；搜索与四维筛选同样作用于置顶条目。复制命中置顶条目只刷新内容与时间，不改变置顶顺序。置顶不参与保留期与存储上限裁剪，清空历史时保留。
+- 置顶：行右键菜单可置顶或取消置顶。置顶条目始终排在列表最前，新置顶排在最前，副标题带小图钉标记；置顶区内可在行右键菜单选「上移 / 下移」，或用 `⌥↑` / `⌥↓` 调整顺序（筛选 / 搜索态按当前可见的置顶行相邻移动）。搜索与四维筛选同样作用于置顶条目；复制命中置顶条目只刷新内容与时间，不改变置顶顺序。置顶不参与保留期与存储上限裁剪，清空历史时保留。
 - 设置：忽略应用、保留时长、存储上限、全局快捷键、开机自启、清空历史。语言跟随 macOS 的「按 App 语言」设置（系统设置 → 通用 → 语言与地区 → 应用程序），修改后重新打开 SixOne 生效。
 
 ## 截图
@@ -25,7 +25,7 @@ macOS 菜单栏剪贴板历史工具。按 `⌃⌘V`（默认）唤出浮层面�
 
 ## 项目状态
 
-**1.0.0，源码发布。** 不提供预编译包。库已版本化（当前 schema **V7**），由 `SixOneMigrationPlan` 打开；从 V1 升级会原地迁移，改 schema 不再需要清空历史。迁移单向：回退旧版本前先备份库文件。
+**1.0.0，源码发布。** 不提供预编译包。库已版本化（当前 schema **V8**），由 `SixOneMigrationPlan` 打开；从 V1 升级会原地迁移，改 schema 不再需要清空历史。迁移单向：回退旧版本前先备份库文件。
 
 **非目标：** 云同步、账号体系、多设备历史、iOS 客户端、自动更新。SixOne 只在本机、只服务单台 Mac。
 
@@ -127,8 +127,8 @@ open build/Build/Products/Debug/SixOne.app
 | 加一个视图侧动作（复制、保存编辑、复制文字） | 经 `PanelContext.copyItem` / `copyText` / `saveEditedText` 发意图，落到 `PanelActionHandler`；不要在视图里调 `ClipboardManager` 的写方法 |
 | 加一个设置项 | 在 `Preferences` 加类型化访问器，再改 `SettingsStore` 与对应面板（`Views/Settings/*SettingsView.swift`） |
 | 改全局快捷键（注册 / 按键事件） | `HotKeyManager` + `HotKeyRegistering`（注册，会失败）/ `HotKeyEventMonitoring`（按键分发）+ `HotKeyManagerTests` |
-| 加 / 改一个模型字段 | 从当前版本的 `Persistence/Schema/SixOneSchemaV7.swift` 复制出新的 `SixOneSchemaV<N>`（不改已冻结版本），在 `SixOneMigrationPlan` 加 `MigrationStage`，再把 `ClipboardItem` 类型别名指向新版本。测试：`SchemaMigrationTests` / `SchemaIndexTests` |
-| 改置顶 / 列表顶部区段 | `ClipboardItem.pinnedAt` + `ClipboardHistoryPredicate`（`PinnedScope`）、`ClipboardHistoryRepository.window`（置顶段 + 未置顶窗口）、`HistoryListStore.pinnedRowCount`（插入 / 触达 / 删除补位的边界）、`HistoryMaintenance`（裁剪与清空豁免）、`ItemCommand.pin` + `RowMenuBuilder` / `ClipboardRowView`。测试：`ClipboardHistoryRepositoryTests` / `HistoryListRefreshTests` / `HistoryRetentionTests` / `StorageBudgetTests` / `RowMenuBuilderTests` / `ItemCommandTests` |
+| 加 / 改一个模型字段 | 从当前版本的 `Persistence/Schema/SixOneSchemaV8.swift` 复制出新的 `SixOneSchemaV<N>`（不改已冻结版本），在 `SixOneMigrationPlan` 加 `MigrationStage`，再把 `ClipboardItem` 类型别名指向新版本。测试：`SchemaMigrationTests` / `SchemaIndexTests` |
+| 改置顶 / 列表顶部区段 | `ClipboardItem.pinnedAt` / `pinOrder` + `ClipboardHistoryPredicate`（`PinnedScope`）、`ClipboardHistoryRepository.window`（置顶段 + 未置顶窗口）、`HistoryListStore.pinnedRowCount`（插入 / 触达 / 删除补位的边界）、`HistoryMaintenance`（裁剪与清空豁免）、`ClipboardHistoryWriter.swapPinnedOrder`、`ItemCommand.pin` / `.movePinUp` / `.movePinDown` + `RowMenuBuilder` / `ClipboardRowView` / `PanelKeyRouter` / `PanelItemActions`。测试：`ClipboardHistoryRepositoryTests` / `HistoryListRefreshTests` / `HistoryRetentionTests` / `StorageBudgetTests` / `RowMenuBuilderTests` / `ItemCommandTests` / `PanelKeyRouterTests` / `SchemaMigrationTests` |
 | 动取数路径 | 先分清「要整条」还是「只要身份 / 路径」：`ClipboardManager.fetchFullItem` / `fetchLightItem`；列表取窗走后台 actor 上的 `ClipboardHistoryRepository.latest` |
 | 改库文件位置或「打不开就改名备份、再建新库」的兜底 | `AppModelContainer` + `历史库位置与兜底` 用例。库必须保留自己的文件名，兜底只允许动 `SixOne.store` 及其外部存储目录 `.SixOne_SUPPORT` |
 | 改「事后怎么找回文件」（移动 / 改名 / 重启后） | `SecurityScopedFileAccess`：bookmark 优先、原始路径兜底，一次复制最多固化 100 个 bookmark；解析到过期 bookmark 时重取并回写。用例：`ItemOpenabilityTests` / `PreviewLauncherTests` / `FileGroupPreviewModelTests` / `BookmarkRefreshTests` |
@@ -151,7 +151,7 @@ open build/Build/Products/Debug/SixOne.app
 
 ## 测试
 
-单测目标 `SixOneTests`，用 [swift-testing](https://github.com/apple/swift-testing) 编写；命令见 **快速开始**。约 878 项用例、134 个 suite，14 秒左右跑完。测试宿主与真实应用同进程（`TEST_HOST` = `SixOne.app`），`AppDelegate.isRunningUnitTests` 会切到内存库并跳过监控、快捷键与状态栏；`TestHostTests` 是哨兵。
+单测目标 `SixOneTests`，用 [swift-testing](https://github.com/apple/swift-testing) 编写；命令见 **快速开始**。约 886 项用例、134 个 suite，14 秒左右跑完。测试宿主与真实应用同进程（`TEST_HOST` = `SixOne.app`），`AppDelegate.isRunningUnitTests` 会切到内存库并跳过监控、快捷键与状态栏；`TestHostTests` 是哨兵。
 
 系统资源一律用 `SixOneTests/Support/` 下的替身：`FakePasteboard`、`InMemorySettingsStorage`、`FakeHotKeyEventMonitor`、`FakeHistoryRepository`、`OffscreenHost` / `TestPanel`、`TemporaryFiles`、`Wait`。性能基准（`HistoryBenchmarkTests` / `MigrationBenchmarkTests`）只有在仓库根存在 `.benchmark-history` 或 `/tmp/sixone-benchmark` 时才跑，跑完请删掉开关文件。
 

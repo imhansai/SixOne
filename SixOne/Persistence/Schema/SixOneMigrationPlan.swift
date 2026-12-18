@@ -4,7 +4,8 @@
 //
 //  历史库版本迁移：V1 → V2 只补真正缺失的派生快照；V2 → V3 新增 id 索引与缩略图版本字段；
 //  V3 → V4 新增可空别名字段；V4 → V5 新增可空分组归属与分组表；
-//  V5 → V6 新增分组排序位置；V6 → V7 新增可空置顶时间与索引，都交给轻量迁移。
+//  V5 → V6 新增分组排序位置；V6 → V7 新增可空置顶时间与索引；
+//  V7 → V8 新增置顶区手动顺序，都交给轻量迁移。
 //
 
 import Foundation
@@ -18,12 +19,15 @@ nonisolated enum SixOneMigrationPlan: SchemaMigrationPlan {
         [
             SixOneSchemaV1.self, SixOneSchemaV2.self, SixOneSchemaV3.self,
             SixOneSchemaV4.self, SixOneSchemaV5.self, SixOneSchemaV6.self,
-            SixOneSchemaV7.self,
+            SixOneSchemaV7.self, SixOneSchemaV8.self,
         ]
     }
 
     static var stages: [MigrationStage] {
-        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7]
+        [
+            migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6,
+            migrateV6toV7, migrateV7toV8,
+        ]
     }
 
     /// 结构迁移由 SwiftData 完成；这里只补旧条目真正缺失的派生快照。
@@ -65,6 +69,12 @@ nonisolated enum SixOneMigrationPlan: SchemaMigrationPlan {
     static let migrateV6toV7 = MigrationStage.lightweight(
         fromVersion: SixOneSchemaV6.self,
         toVersion: SixOneSchemaV7.self
+    )
+
+    /// V8 只加带默认值的置顶顺序，旧置顶条目同为 0、按置顶时间兜底排序。
+    static let migrateV7toV8 = MigrationStage.lightweight(
+        fromVersion: SixOneSchemaV7.self,
+        toVersion: SixOneSchemaV8.self
     )
 
     private static func backfillMissingSnapshots(in context: ModelContext) {

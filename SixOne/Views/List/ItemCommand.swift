@@ -15,6 +15,8 @@ enum ItemCommand: String, CaseIterable {
     case copyAsPlainText
     case editAlias
     case pin
+    case movePinUp
+    case movePinDown
     case moveToGroup
     case showInHistory
     case share
@@ -31,6 +33,8 @@ enum ItemCommand: String, CaseIterable {
         case .copyAsPlainText: Localizer.string("Copy as Plain Text")
         case .editAlias: Localizer.string("Edit Alias…")
         case .pin: Localizer.string("Pin")
+        case .movePinUp: Localizer.string("Move Up")
+        case .movePinDown: Localizer.string("Move Down")
         case .moveToGroup: Localizer.string("Move to Group")
         case .showInHistory: Localizer.string("Show in History")
         case .share: Localizer.string("Share")
@@ -46,6 +50,8 @@ enum ItemCommand: String, CaseIterable {
         case .paste, .pasteAsPlainText: "v"
         case .copy, .copyAsPlainText: "c"
         case .showInHistory: "g"
+        case .movePinUp: String(UnicodeScalar(NSUpArrowFunctionKey)!)
+        case .movePinDown: String(UnicodeScalar(NSDownArrowFunctionKey)!)
         case .preview, .editAlias, .pin, .moveToGroup, .share, .open, .revealInFinder, .delete: nil
         }
     }
@@ -53,6 +59,7 @@ enum ItemCommand: String, CaseIterable {
     var modifiers: NSEvent.ModifierFlags {
         switch self {
         case .pasteAsPlainText, .copyAsPlainText: [.command, .shift]
+        case .movePinUp, .movePinDown: .option
         case .paste, .copy, .showInHistory: .command
         case .preview, .editAlias, .pin, .moveToGroup, .share, .open, .revealInFinder, .delete: []
         }
@@ -103,7 +110,9 @@ extension ItemCommand {
     static func rowMenuLayout(
         for kind: ClipboardItemKind,
         canReveal: Bool = true,
-        canLocateInHistory: Bool = false
+        canLocateInHistory: Bool = false,
+        canMovePinUp: Bool = false,
+        canMovePinDown: Bool = false
     ) -> [ItemMenuEntry] {
         var entries: [ItemMenuEntry] = []
         entries.append(.command(.paste))
@@ -112,6 +121,8 @@ extension ItemCommand {
         if kind.hasPlainText { entries.append(.command(.copyAsPlainText)) }
         entries.append(.separator)
         entries.append(.command(.pin))
+        if canMovePinUp { entries.append(.command(.movePinUp)) }
+        if canMovePinDown { entries.append(.command(.movePinDown)) }
         entries.append(.command(.editAlias))
         entries.append(.command(.moveToGroup))
         if canLocateInHistory {

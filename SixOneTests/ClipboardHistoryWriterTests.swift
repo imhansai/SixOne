@@ -112,6 +112,7 @@ struct ClipboardHistoryWriterTests {
         let originalActivity = item.lastActivityAt
         #expect(writer.setPinned(id: item.id, isPinned: true))
         #expect(item.pinnedAt != nil)
+        #expect(item.pinOrder == 0)
         #expect(item.recencyID == originalRecency, "设置置顶不该改变排序键")
         #expect(item.lastActivityAt == originalActivity, "设置置顶不该刷新活动时间")
         #expect(recorder.events == [.pinChanged(id: item.id)])
@@ -124,7 +125,69 @@ struct ClipboardHistoryWriterTests {
 
         #expect(writer.setPinned(id: item.id, isPinned: false))
         #expect(item.pinnedAt == nil)
+        #expect(item.pinOrder == 0)
         #expect(recorder.events.last == .pinChanged(id: item.id))
+    }
+
+    @Test("连续置顶：新置顶排最前，原置顶顺序整体后移")
+    func pinningAddsToTopAndShiftsOrder() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let first = ClipboardItem(kind: .text, text: "A")
+        let second = ClipboardItem(kind: .text, text: "B")
+        let third = ClipboardItem(kind: .text, text: "C")
+        [first, second, third].forEach(context.insert)
+        try context.save()
+
+        let writer = ClipboardHistoryWriter(
+            container: container,
+            events: ClipboardHistoryEventBus()
+        )
+        #expect(writer.setPinned(id: first.id, isPinned: true))
+        #expect(writer.setPinned(id: second.id, isPinned: true))
+        #expect(writer.setPinned(id: third.id, isPinned: true))
+
+        let orders = try context.fetch(FetchDescriptor<ClipboardItem>())
+            .reduce(into: [String: Int]()) { $0[$1.text ?? ""] = $1.pinOrder }
+        #expect(orders == ["A": 2, "B": 1, "C": 0], "新置顶没有排到最前或序号未归一化")
+    }
+
+    @Test("交换置顶顺序：先归一化旧同序数据，再换位并广播")
+    func swapPinnedOrderNormalizesAndPersists() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let first = ClipboardItem(kind: .text, text: "A")
+        first.pinnedAt = Date(timeIntervalSince1970: 100)
+        let second = ClipboardItem(kind: .text, text: "B")
+        second.pinnedAt = Date(timeIntervalSince1970: 300)
+        let third = ClipboardItem(kind: .text, text: "C")
+        third.pinnedAt = Date(timeIntervalSince1970: 200)
+        let plain = ClipboardItem(kind: .text, text: "D")
+        [first, second, third, plain].forEach(context.insert)
+        try context.save()
+
+        let events = ClipboardHistoryEventBus()
+        let recorder = Recorder()
+        events.observe { [recorder] in recorder.events.append($0) }
+        let writer = ClipboardHistoryWriter(container: container, events: events)
+        let originalRecency = second.recencyID
+        let originalActivity = second.lastActivityAt
+
+        // 同序时先按置顶时间排成 B / C / A，再交换 B 与 C。
+        #expect(writer.swapPinnedOrder(id: second.id, with: third.id))
+        #expect(second.recencyID == originalRecency)
+        #expect(second.lastActivityAt == originalActivity)
+        #expect(recorder.events == [.pinChanged(id: second.id)])
+
+        let orders = try context.fetch(FetchDescriptor<ClipboardItem>())
+            .filter { $0.pinnedAt != nil }
+            .reduce(into: [String: Int]()) { $0[$1.text ?? ""] = $1.pinOrder }
+        #expect(orders == ["A": 2, "B": 1, "C": 0])
+
+        #expect(!writer.swapPinnedOrder(id: second.id, with: second.id))
+        #expect(!writer.swapPinnedOrder(id: second.id, with: plain.id), "未置顶条目不能参与排序")
+        #expect(!writer.swapPinnedOrder(id: second.id, with: UUID()))
+        #expect(recorder.events.count == 1)
     }
 
     @Test("置顶保存失败：回滚且不发事件")

@@ -247,6 +247,18 @@ enum PanelKeyRouter {
             if press.matches(PanelKeyCode.up) { return .panel(.stepPreview(by: -1)) }
         }
 
+        // 列表态：⌥↑ / ⌥↓ 调整置顶顺序；长按重复会读到重载前的旧行，直接吞掉。
+        if context.mode == .historyList {
+            if press.matches(PanelKeyCode.up, .option) {
+                guard !press.isARepeat else { return .panel(.consume) }
+                return context.hasSelection ? .panel(.movePinned(by: -1)) : .panel(.consume)
+            }
+            if press.matches(PanelKeyCode.down, .option) {
+                guard !press.isARepeat else { return .panel(.consume) }
+                return context.hasSelection ? .panel(.movePinned(by: 1)) : .panel(.consume)
+            }
+        }
+
         // 列表态：⌘F 聚焦搜索；Space 必须在 pre-dispatch 处理，insertText 到不了窗口。
         if press.matches(PanelKeyCode.f, .command) {
             return .panel(.focusSearch)

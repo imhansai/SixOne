@@ -21,6 +21,10 @@ struct RowMenuBuilder {
     var collections: () -> [CollectionRow] = { [] }
     /// 搜索态且条目落在清空搜索后的窗口内；测试可省略。
     var canLocateInHistory: (HistoryRow) -> Bool = { _ in false }
+    /// 置顶条目在当前列表中的可移动方向；测试可省略。
+    var pinMoveAvailability: (HistoryRow) -> (canMoveUp: Bool, canMoveDown: Bool) = { _ in
+        (false, false)
+    }
 
     func makeMenu(for row: HistoryRow, anchor: RowInteractionHost.HostView) -> NSMenu {
         selectRow(row.id)
@@ -47,10 +51,13 @@ struct RowMenuBuilder {
     private func menuItems(for row: HistoryRow, anchor: RowInteractionHost.HostView) -> [NSMenuItem] {
         let capabilities = resolvedCapabilities(for: row)
         let canReveal = (row.kind == .file || row.kind == .image) && capabilities.canReveal
+        let pinMove = pinMoveAvailability(row)
         let layout = ItemCommand.rowMenuLayout(
             for: row.kind,
             canReveal: canReveal,
-            canLocateInHistory: canLocateInHistory(row)
+            canLocateInHistory: canLocateInHistory(row),
+            canMovePinUp: pinMove.canMoveUp,
+            canMovePinDown: pinMove.canMoveDown
         )
         let needsReachableFile = layout.contains { entry in
             guard case .command(let command) = entry else { return false }
@@ -186,6 +193,10 @@ struct RowMenuBuilder {
             )
         case .pin:
             actions?.panelDidRequestTogglePin(id: row.id)
+        case .movePinUp:
+            actions?.panelDidRequestMovePinned(id: row.id, direction: .up)
+        case .movePinDown:
+            actions?.panelDidRequestMovePinned(id: row.id, direction: .down)
         case .share:
             actions?.panelDidRequestShare(id: row.id, anchorView: anchor)
         case .open:

@@ -165,6 +165,23 @@ struct SchemaMigrationTests {
         #expect(item.pinnedAt == nil, "旧条目迁移后应保持未置顶")
     }
 
+    @Test("V7 库升级到 V8：置顶状态保留，旧置顶顺序为 0")
+    func migratesV7ToV8() throws {
+        let fixture = try MigrationFixture()
+        defer { fixture.cleanUp() }
+        let seeded = try fixture.seedV7Store()
+
+        let container = AppModelContainer.make(
+            isStoredInMemoryOnly: false,
+            storeURL: fixture.storeURL
+        )
+        let items = try container.mainContext.fetch(FetchDescriptor<ClipboardItem>())
+        let item = try #require(items.first { $0.id == seeded })
+        #expect(item.text == "v7 pinned")
+        #expect(item.pinnedAt != nil)
+        #expect(item.pinOrder == 0)
+    }
+
     @Test("全新库按当前版本创建，写入后重新打开仍在")
     func freshStoreUsesCurrentSchema() throws {
         let fixture = try MigrationFixture()
@@ -323,6 +340,23 @@ private struct MigrationFixture {
         let item = SixOneSchemaV6.ClipboardItem(kind: .text, text: "v6 text")
         item.refreshTitleSnapshot()
         item.refreshContentKey()
+        context.insert(item)
+
+        try context.save()
+        return item.id
+    }
+
+    /// 用冻结的 V7 schema 建库，验证新增置顶顺序的轻量迁移。
+    func seedV7Store() throws -> UUID {
+        let schema = Schema(versionedSchema: SixOneSchemaV7.self)
+        let configuration = ModelConfiguration(schema: schema, url: storeURL)
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        let context = container.mainContext
+
+        let item = SixOneSchemaV7.ClipboardItem(kind: .text, text: "v7 pinned")
+        item.refreshTitleSnapshot()
+        item.refreshContentKey()
+        item.pinnedAt = Date()
         context.insert(item)
 
         try context.save()

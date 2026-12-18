@@ -2,9 +2,9 @@
 //  SixOneSchemaV7.swift
 //  SixOne
 //
-//  当前模型定义（V7）。V7 在 V6 上新增置顶时间；
+//  V7 模型定义（已冻结）。V7 在 V6 上新增置顶时间；
 //  V6 → V7 只做轻量结构迁移，旧条目保持未置顶。
-//  V1/V2/V3/V4/V5/V6 已冻结，改字段从 V7 复制出新版本。
+//  当前版本见 V8，改字段从 V8 复制出新版本。
 //
 
 import Foundation
@@ -273,7 +273,3 @@ nonisolated enum SixOneSchemaV7: VersionedSchema {
         }
     }
 }
-
-/// 当前版本：业务代码只认这个名字；升级 schema 时改这里，不要改已冻结的旧版本。
-typealias ClipboardItem = SixOneSchemaV7.ClipboardItem
-typealias ClipboardCollection = SixOneSchemaV7.ClipboardCollection
