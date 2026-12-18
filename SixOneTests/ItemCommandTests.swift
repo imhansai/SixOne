@@ -9,7 +9,7 @@ import Testing
 @Suite("条目动作词汇表")
 @MainActor
 struct ItemCommandTests {
-    @Test("文本条目：粘贴 / 纯文本粘贴 / 拷贝 / 纯文本拷贝 / 别名 / 删除")
+    @Test("文本条目：粘贴 / 纯文本粘贴 / 拷贝 / 纯文本拷贝 / 置顶 / 别名 / 删除")
     func textRowLayout() {
         #expect(ItemCommand.rowMenuLayout(for: .text) == [
             .command(.paste),
@@ -17,6 +17,7 @@ struct ItemCommandTests {
             .command(.copy),
             .command(.copyAsPlainText),
             .separator,
+            .command(.pin),
             .command(.editAlias),
             .command(.moveToGroup),
             .separator,
@@ -30,6 +31,7 @@ struct ItemCommandTests {
             .command(.paste),
             .command(.copy),
             .separator,
+            .command(.pin),
             .command(.editAlias),
             .command(.moveToGroup),
             .separator,
@@ -66,6 +68,7 @@ struct ItemCommandTests {
             .command(.copy),
             .command(.copyAsPlainText),
             .separator,
+            .command(.pin),
             .command(.editAlias),
             .command(.moveToGroup),
             .separator,
@@ -84,6 +87,7 @@ struct ItemCommandTests {
             .command(.copy),
             .command(.copyAsPlainText),
             .separator,
+            .command(.pin),
             .command(.editAlias),
             .command(.moveToGroup),
             .separator,
@@ -105,6 +109,7 @@ struct ItemCommandTests {
                 .command(.copy),
                 .command(.copyAsPlainText),
                 .separator,
+                .command(.pin),
                 .command(.editAlias),
                 .command(.moveToGroup),
                 .separator,
@@ -141,6 +146,14 @@ struct ItemCommandTests {
         #expect(ItemCommand.editAlias.title(alias: nil) == Localizer.string("Add Alias…"))
         #expect(ItemCommand.editAlias.title(alias: "别名") == Localizer.string("Edit Alias…"))
         #expect(ItemCommand.copy.title(alias: nil) == ItemCommand.copy.title)
+    }
+
+    @Test("置顶动作标题随当前状态切换")
+    func pinTitleFollowsState() {
+        #expect(ItemCommand.pin.title(alias: nil, isPinned: false) == Localizer.string("Pin"))
+        #expect(ItemCommand.pin.title(alias: nil, isPinned: true) == Localizer.string("Unpin"))
+        #expect(!ItemCommand.pin.isAlternate)
+        #expect(ItemCommand.pin.keyEquivalent == nil)
     }
 
     @Test("只有整条文件动作需要「文件还在」这一前提")

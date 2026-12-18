@@ -147,6 +147,24 @@ struct SchemaMigrationTests {
         #expect(collections.map(\.sortOrder) == [0], "旧分组迁移后应从同一位置开始")
     }
 
+    @Test("V6 库升级到 V7：条目保留，旧条目未置顶")
+    func migratesV6ToV7() throws {
+        let fixture = try MigrationFixture()
+        defer { fixture.cleanUp() }
+        let seeded = try fixture.seedV6Store()
+
+        let container = AppModelContainer.make(
+            isStoredInMemoryOnly: false,
+            storeURL: fixture.storeURL
+        )
+        let items = try container.mainContext.fetch(FetchDescriptor<ClipboardItem>())
+        #expect(items.count == 1)
+
+        let item = try #require(items.first { $0.id == seeded })
+        #expect(item.text == "v6 text")
+        #expect(item.pinnedAt == nil, "旧条目迁移后应保持未置顶")
+    }
+
     @Test("全新库按当前版本创建，写入后重新打开仍在")
     func freshStoreUsesCurrentSchema() throws {
         let fixture = try MigrationFixture()
@@ -293,6 +311,22 @@ private struct MigrationFixture {
 
         try context.save()
         return (item.id, collection.id)
+    }
+
+    /// 用冻结的 V6 schema 建库，验证新增置顶时间的轻量迁移。
+    func seedV6Store() throws -> UUID {
+        let schema = Schema(versionedSchema: SixOneSchemaV6.self)
+        let configuration = ModelConfiguration(schema: schema, url: storeURL)
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        let context = container.mainContext
+
+        let item = SixOneSchemaV6.ClipboardItem(kind: .text, text: "v6 text")
+        item.refreshTitleSnapshot()
+        item.refreshContentKey()
+        context.insert(item)
+
+        try context.save()
+        return item.id
     }
 
     func seedCurrentStore() throws {

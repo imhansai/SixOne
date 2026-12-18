@@ -71,6 +71,45 @@ struct StorageBudgetTests {
         #expect(result.deletedCount == 0)
         #expect(fixture.remainingCount == 5)
     }
+
+    @Test("置顶条目不参与外部存储预算裁剪")
+    func keepsPinnedRowsOutOfBudgetTrim() async throws {
+        let fixture = try BudgetFixture(
+            imageCount: 5,
+            textCount: 0,
+            byteBudget: 0,
+            pinnedIndex: 0
+        )
+
+        let result = await fixture.trim()
+        let pinnedID = try #require(fixture.pinnedID)
+
+        #expect(result.deletedCount == 3)
+        #expect(fixture.remainingCount == 2)
+        #expect(fixture.contains(id: pinnedID))
+        #expect(fixture.contains(id: fixture.newestID))
+    }
+
+    @Test("最新条目恰好置顶时，仍保留最新一条未置顶条目")
+    func keepsNewestUnpinnedWhenNewestIsPinned() async throws {
+        let fixture = try BudgetFixture(
+            imageCount: 5,
+            textCount: 0,
+            byteBudget: 200,
+            pinnedIndex: 4
+        )
+
+        let result = await fixture.trim()
+        let pinnedID = try #require(fixture.pinnedID)
+
+        #expect(result.deletedCount == 3)
+        #expect(fixture.remainingCount == 2)
+        #expect(fixture.contains(id: pinnedID))
+        #expect(
+            fixture.contains(id: fixture.newestUnpinnedID),
+            "最新未置顶条目被误删了"
+        )
+    }
 }
 
 @MainActor
@@ -79,9 +118,16 @@ private struct BudgetFixture {
     let context: ModelContext
     let maintenance: HistoryMaintenance
     let newestID: UUID
+    let newestUnpinnedID: UUID
+    let pinnedID: UUID?
     let byteBudget: Int64?
 
-    init(imageCount: Int, textCount: Int, byteBudget: Int64?) throws {
+    init(
+        imageCount: Int,
+        textCount: Int,
+        byteBudget: Int64?,
+        pinnedIndex: Int? = nil
+    ) throws {
         let schema = Schema([ClipboardItem.self])
         let container = try ModelContainer(
             for: schema,
@@ -90,8 +136,16 @@ private struct BudgetFixture {
         let context = container.mainContext
 
         var newestID = UUID()
+        var newestUnpinnedID = UUID()
+        var pinnedID: UUID?
         for index in 0..<imageCount {
             let item = ClipboardItem(kind: .image, imageData: Data([UInt8(index % 256)]))
+            if index == pinnedIndex {
+                item.pinnedAt = Date()
+                pinnedID = item.id
+            } else {
+                newestUnpinnedID = item.id
+            }
             context.insert(item)
             newestID = item.id
         }
@@ -105,6 +159,8 @@ private struct BudgetFixture {
         self.container = container
         self.context = context
         self.newestID = newestID
+        self.newestUnpinnedID = newestUnpinnedID
+        self.pinnedID = pinnedID
         self.byteBudget = byteBudget
         self.maintenance = HistoryMaintenance(
             container: container,

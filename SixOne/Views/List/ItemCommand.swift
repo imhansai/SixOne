@@ -14,6 +14,7 @@ enum ItemCommand: String, CaseIterable {
     case copy
     case copyAsPlainText
     case editAlias
+    case pin
     case moveToGroup
     case showInHistory
     case share
@@ -29,6 +30,7 @@ enum ItemCommand: String, CaseIterable {
         case .copy: Localizer.string("Copy")
         case .copyAsPlainText: Localizer.string("Copy as Plain Text")
         case .editAlias: Localizer.string("Edit Alias…")
+        case .pin: Localizer.string("Pin")
         case .moveToGroup: Localizer.string("Move to Group")
         case .showInHistory: Localizer.string("Show in History")
         case .share: Localizer.string("Share")
@@ -44,7 +46,7 @@ enum ItemCommand: String, CaseIterable {
         case .paste, .pasteAsPlainText: "v"
         case .copy, .copyAsPlainText: "c"
         case .showInHistory: "g"
-        case .preview, .editAlias, .moveToGroup, .share, .open, .revealInFinder, .delete: nil
+        case .preview, .editAlias, .pin, .moveToGroup, .share, .open, .revealInFinder, .delete: nil
         }
     }
 
@@ -52,7 +54,7 @@ enum ItemCommand: String, CaseIterable {
         switch self {
         case .pasteAsPlainText, .copyAsPlainText: [.command, .shift]
         case .paste, .copy, .showInHistory: .command
-        case .preview, .editAlias, .moveToGroup, .share, .open, .revealInFinder, .delete: []
+        case .preview, .editAlias, .pin, .moveToGroup, .share, .open, .revealInFinder, .delete: []
         }
     }
 
@@ -83,10 +85,18 @@ extension ItemCommand {
         .command(.revealInFinder),
     ]
 
-    /// 菜单标题；别名动作随是否已设置切换。
-    func title(alias: String?) -> String {
-        guard self == .editAlias else { return title }
-        return Localizer.string(AliasNormalizer.displayable(alias) == nil ? "Add Alias…" : "Edit Alias…")
+    /// 菜单标题；别名与置顶动作随当前状态切换。
+    func title(alias: String?, isPinned: Bool = false) -> String {
+        switch self {
+        case .editAlias:
+            return Localizer.string(
+                AliasNormalizer.displayable(alias) == nil ? "Add Alias…" : "Edit Alias…"
+            )
+        case .pin:
+            return Localizer.string(isPinned ? "Unpin" : "Pin")
+        default:
+            return title
+        }
     }
 
     /// 列表行菜单布局：链接 / 图片 / 文件多分享与打开，图片与文件另有在访达中显示；搜索态多定位项。
@@ -101,6 +111,7 @@ extension ItemCommand {
         entries.append(.command(.copy))
         if kind.hasPlainText { entries.append(.command(.copyAsPlainText)) }
         entries.append(.separator)
+        entries.append(.command(.pin))
         entries.append(.command(.editAlias))
         entries.append(.command(.moveToGroup))
         if canLocateInHistory {

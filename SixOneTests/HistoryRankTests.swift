@@ -77,4 +77,25 @@ struct HistoryRankTests {
             ) == 1
         )
     }
+
+    @Test("置顶条目不参与未置顶名次")
+    func rankExcludesPinnedRows() throws {
+        let harness = try ClipboardHarness()
+        let context = harness.context
+
+        let oldest = ClipboardItem(kind: .text, text: "最旧")
+        context.insert(oldest)
+        let newer = ClipboardItem(kind: .text, text: "较新")
+        context.insert(newer)
+        let pinned = ClipboardItem(kind: .text, text: "置顶最新")
+        pinned.pinnedAt = Date()
+        context.insert(pinned)
+        try context.save()
+
+        #expect(
+            harness.manager.historyRank(ofRowWith: oldest.recencyID, filter: .none, upTo: 100) == 1,
+            "置顶条目不该计入未置顶名次"
+        )
+        #expect(harness.manager.historyRank(ofRowWith: newer.recencyID, filter: .none, upTo: 100) == 0)
+    }
 }

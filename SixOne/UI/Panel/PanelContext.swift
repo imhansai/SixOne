@@ -27,6 +27,8 @@ protocol ItemActionHandling: AnyObject {
     func panelDidRequestEditAlias(id: UUID, currentAlias: String?)
     /// 把条目移到指定分组；nil 表示未分组。
     func panelDidRequestAssignCollection(itemID: UUID, collectionID: UUID?)
+    /// 切换置顶状态。
+    func panelDidRequestTogglePin(id: UUID)
     /// 新建分组并把当前条目移进去。
     func panelDidRequestNewCollection(assigningItemID: UUID)
     /// 搜索命中回到历史列表：清空搜索并定位该条目。

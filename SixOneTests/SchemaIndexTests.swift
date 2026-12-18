@@ -90,6 +90,43 @@ struct SchemaIndexTests {
             "迁移后的库没有 collectionID 索引"
         )
     }
+
+    @Test("新建 V7 库包含 pinnedAt 索引")
+    func freshStoreHasPinnedAtIndex() throws {
+        let fixture = try IndexFixture()
+        defer { fixture.cleanUp() }
+
+        let container = AppModelContainer.make(
+            isStoredInMemoryOnly: false,
+            storeURL: fixture.storeURL
+        )
+        let item = ClipboardItem(kind: .text, text: "index")
+        container.mainContext.insert(item)
+        try container.mainContext.save()
+
+        #expect(
+            try fixture.hasIndex(onColumn: "ZPINNEDAT"),
+            "新建库没有 pinnedAt 索引"
+        )
+    }
+
+    @Test("V6 库迁移到 V7 后包含 pinnedAt 索引")
+    func migratedStoreHasPinnedAtIndex() throws {
+        let fixture = try IndexFixture()
+        defer { fixture.cleanUp() }
+        try fixture.seedV6Store()
+
+        let container = AppModelContainer.make(
+            isStoredInMemoryOnly: false,
+            storeURL: fixture.storeURL
+        )
+        _ = container.mainContext
+
+        #expect(
+            try fixture.hasIndex(onColumn: "ZPINNEDAT"),
+            "迁移后的库没有 pinnedAt 索引"
+        )
+    }
 }
 
 @MainActor
@@ -111,6 +148,17 @@ private struct IndexFixture {
         let configuration = ModelConfiguration(schema: schema, url: storeURL)
         let container = try ModelContainer(for: schema, configurations: [configuration])
         let item = SixOneSchemaV4.ClipboardItem(kind: .text, text: "legacy")
+        item.refreshTitleSnapshot()
+        item.refreshContentKey()
+        container.mainContext.insert(item)
+        try container.mainContext.save()
+    }
+
+    func seedV6Store() throws {
+        let schema = Schema(versionedSchema: SixOneSchemaV6.self)
+        let configuration = ModelConfiguration(schema: schema, url: storeURL)
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        let item = SixOneSchemaV6.ClipboardItem(kind: .text, text: "legacy")
         item.refreshTitleSnapshot()
         item.refreshContentKey()
         container.mainContext.insert(item)

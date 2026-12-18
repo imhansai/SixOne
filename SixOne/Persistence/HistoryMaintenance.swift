@@ -40,7 +40,7 @@ actor HistoryMaintenance {
         var deleted = 0
         while true {
             var descriptor = FetchDescriptor<ClipboardItem>(
-                predicate: #Predicate { $0.lastActivityAt < cutoff }
+                predicate: #Predicate { $0.lastActivityAt < cutoff && $0.pinnedAt == nil }
             )
             descriptor.fetchLimit = Self.batchSize
             let batch: [ClipboardItem]
@@ -64,14 +64,14 @@ actor HistoryMaintenance {
         return MaintenanceResult(deletedCount: deleted)
     }
 
-    /// 超预算时从最旧条目删起，保留最新一条；nil 不限。
+    /// 超预算时从最旧未置顶条目删起，保留最新一条未置顶；nil 不限。
     func trimToExternalStorageBudget(limit: Int64?) async -> MaintenanceResult {
         guard let limit else { return MaintenanceResult() }
         var bytes = await externalByteCount()
         guard bytes > limit else { return MaintenanceResult() }
 
         let context = ModelContext(container)
-        guard let total = itemCount(in: context), total > 1 else {
+        guard let total = itemCount(in: context, includePinned: false), total > 1 else {
             return MaintenanceResult()
         }
 
@@ -81,7 +81,10 @@ actor HistoryMaintenance {
             // 每批重取最新一条：裁剪期间可能有新复制写入。
             guard let newestID = newestItemID(in: context) else { break }
             var descriptor = FetchDescriptor<ClipboardItem>(
-                predicate: #Predicate { $0.imageData != nil || $0.attributedTextData != nil },
+                predicate: #Predicate {
+                    ($0.imageData != nil || $0.attributedTextData != nil)
+                        && $0.pinnedAt == nil
+                },
                 sortBy: [SortDescriptor(\.recencyID)]
             )
             descriptor.fetchLimit = Self.budgetBatchSize
@@ -117,10 +120,13 @@ actor HistoryMaintenance {
         do {
             while true {
                 var descriptor = FetchDescriptor<ClipboardItem>(
+                    predicate: #Predicate { $0.pinnedAt == nil },
                     sortBy: [SortDescriptor(\.recencyID)]
                 )
                 if let cursor {
-                    descriptor.predicate = #Predicate { $0.recencyID > cursor }
+                    descriptor.predicate = #Predicate {
+                        $0.recencyID > cursor && $0.pinnedAt == nil
+                    }
                 }
                 descriptor.fetchLimit = Self.batchSize
                 let batch = try context.fetch(descriptor)
@@ -144,9 +150,13 @@ actor HistoryMaintenance {
         return MaintenanceResult(deletedCount: deleted, failureReason: reason)
     }
 
-    private func itemCount(in context: ModelContext) -> Int? {
+    private func itemCount(in context: ModelContext, includePinned: Bool) -> Int? {
         do {
-            return try context.fetchCount(FetchDescriptor<ClipboardItem>())
+            var descriptor = FetchDescriptor<ClipboardItem>()
+            if !includePinned {
+                descriptor.predicate = #Predicate { $0.pinnedAt == nil }
+            }
+            return try context.fetchCount(descriptor)
         } catch {
             logger.error("预算裁剪：计数失败：\(error.localizedDescription, privacy: .public)")
             return nil
@@ -155,6 +165,7 @@ actor HistoryMaintenance {
 
     private func newestItemID(in context: ModelContext) -> UUID? {
         var descriptor = FetchDescriptor<ClipboardItem>(
+            predicate: #Predicate { $0.pinnedAt == nil },
             sortBy: [SortDescriptor(\.recencyID, order: .reverse)]
         )
         descriptor.fetchLimit = 1

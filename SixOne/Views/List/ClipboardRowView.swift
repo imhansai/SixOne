@@ -147,11 +147,25 @@ struct ClipboardRowView: View {
         "\(typeLabelKey) · copied at \(copyTime)"
     }
 
+    private var isActiveSelection: Bool { isSelected && isListActive }
+
     /// 「全部」视图里行尾补一个很轻的分组标记；分组视图里每行都一样，不重复显示。
     private var subtitleContent: some View {
         HStack(spacing: 4) {
             Text(subtitleText)
                 .layoutPriority(1)
+            if row.isPinned {
+                Text(verbatim: "·")
+                    .opacity(0.7)
+                Image(systemName: "pin.fill")
+                    .font(.system(size: 9.5, weight: .medium))
+                    .foregroundStyle(
+                        isActiveSelection
+                            ? Color.white.opacity(0.9)
+                            : PanelSelectionAppearance.active
+                    )
+                    .accessibilityHidden(true)
+            }
             if let markerName {
                 Text(verbatim: "·")
                     .opacity(0.7)
@@ -199,7 +213,10 @@ struct ClipboardRowView: View {
         } else {
             base = typeAndTime
         }
-        return RowAccessibility.detail(base, groupName: collectionName)
+        let pinned = row.isPinned
+            ? base + ", " + Localizer.string("Pinned")
+            : base
+        return RowAccessibility.detail(pinned, groupName: collectionName)
     }
 
     private var typeLabelKey: LocalizedStringResource {

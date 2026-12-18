@@ -139,6 +139,17 @@ final class ClipboardHistoryWriter {
         return true
     }
 
+    /// 只改置顶元数据，不触达置顶。
+    @discardableResult
+    func setPinned(id: UUID, isPinned: Bool) -> Bool {
+        guard let item = fetchPinnedItem(id: id) else { return false }
+        guard (item.pinnedAt != nil) != isPinned else { return true }
+        item.pinnedAt = isPinned ? Date() : nil
+        guard save("设置置顶") else { return false }
+        events.post(.pinChanged(id: id))
+        return true
+    }
+
     // MARK: - 用户分组
 
     /// 新建分组；名称归一化后要求非空且不重名，位置追加到末尾。
@@ -296,11 +307,12 @@ final class ClipboardHistoryWriter {
 
     // MARK: - 取数
 
-    /// 比该行更新、且命中筛选的条目数；最多数到 `limit`，够判断是否在窗口内即可。
+    /// 比该行更新且命中筛选的未置顶条目数；置顶段不参与名次。
     func historyRank(ofRowWith recencyID: UUID, filter: HistoryFilter, upTo limit: Int) -> Int? {
         guard let predicate = ClipboardHistoryPredicate.make(
             query: HistoryQuery(text: "", filter: filter),
-            newerThan: recencyID
+            newerThan: recencyID,
+            pinned: .unpinnedOnly
         ) else { return nil }
         var descriptor = FetchDescriptor<ClipboardItem>(predicate: predicate)
         descriptor.fetchLimit = limit
@@ -330,6 +342,13 @@ final class ClipboardHistoryWriter {
         return fetchLogged("按 id 取别名") { try context.fetch(descriptor).first }
     }
 
+    private func fetchPinnedItem(id: UUID) -> ClipboardItem? {
+        var descriptor = FetchDescriptor<ClipboardItem>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        descriptor.propertiesToFetch = [\.id, \.pinnedAt]
+        return fetchLogged("按 id 取置顶状态") { try context.fetch(descriptor).first }
+    }
+
     /// 按 id 取轻量条目：本次取数不读大字段。
     /// `propertiesToFetch` 只是部分取数，访问未列出的列仍会补取；要正文或位图走 `fetchFullItem`。
     func fetchLightItem(id: UUID) -> ClipboardItem? {
@@ -337,7 +356,7 @@ final class ClipboardHistoryWriter {
         descriptor.fetchLimit = 1
         descriptor.propertiesToFetch = [
             \.id, \.kindRaw, \.titleSnapshot, \.alias, \.filePath, \.filePaths,
-            \.securityScopeBookmark, \.securityScopeBookmarks, \.collectionID,
+            \.securityScopeBookmark, \.securityScopeBookmarks, \.collectionID, \.pinnedAt,
         ]
         return fetchLogged("按 id 取轻量条目") { try context.fetch(descriptor).first }
     }

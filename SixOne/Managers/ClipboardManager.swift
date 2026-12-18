@@ -287,6 +287,17 @@ final class ClipboardManager {
         writer.setAlias(id: id, alias: alias)
     }
 
+    /// 置顶状态；条目不存在返回 nil。
+    func isPinned(id: UUID) -> Bool? {
+        writer.fetchLightItem(id: id).map { $0.pinnedAt != nil }
+    }
+
+    /// 只改置顶元数据，不触达置顶。
+    @discardableResult
+    func setPinned(id: UUID, isPinned: Bool) -> Bool {
+        writer.setPinned(id: id, isPinned: isPinned)
+    }
+
     /// 新建用户分组；名称归一化与重名校验在写入层完成。
     @discardableResult
     func createCollection(named name: String) -> Result<UUID, CollectionMutationFailure> {

@@ -84,6 +84,33 @@ struct RowMenuBuilderTests {
         #expect(editMenu.items.contains { $0.title == Localizer.string("Edit Alias…") })
     }
 
+    @Test("置顶菜单标题随状态切换，动作落到面板")
+    func pinMenuTitleFollowsState() throws {
+        let harness = try ClipboardHarness()
+        let item = try insert(ClipboardItem(kind: .text, text: "置顶我"), into: harness)
+        let spy = SpyItemActions()
+        let builder = RowMenuBuilder(
+            manager: harness.manager,
+            fileCapabilities: makeCache(),
+            panelActions: { spy },
+            selectRow: { _ in },
+            copyFeedback: { _ in },
+            copyItem: { _ in },
+            copyItemAsPlainText: { _ in },
+            deleteRow: { _ in }
+        )
+        let anchor = RowInteractionHost.HostView()
+
+        let unpinnedMenu = builder.makeMenu(for: HistoryRow(item), anchor: anchor)
+        #expect(unpinnedMenu.items.contains { $0.title == Localizer.string("Pin") })
+        try run(ItemCommand.pin, in: unpinnedMenu)
+        #expect(spy.pinnedItemID == item.id)
+
+        item.pinnedAt = Date()
+        let pinnedMenu = builder.makeMenu(for: HistoryRow(item), anchor: anchor)
+        #expect(pinnedMenu.items.contains { $0.title == Localizer.string("Unpin") })
+    }
+
     @Test("移到分组子菜单：未分组、各分组与新建分组，当前归属打勾")
     func moveToGroupSubmenu() throws {
         let harness = try ClipboardHarness()
@@ -273,6 +300,7 @@ struct RowMenuBuilderTests {
         var assignedCollectionID: UUID?
         var newGroupItemID: UUID?
         var locatedItemID: UUID?
+        var pinnedItemID: UUID?
 
         func panelDidActivate(id: UUID, asPlainText: Bool) {}
         func panelDidPasteAsPlainText(id: UUID) {}
@@ -286,6 +314,10 @@ struct RowMenuBuilderTests {
         func panelDidRequestCopyText(_ text: String) {}
         func panelDidRequestThumbnailRefresh(id: UUID) {}
         func panelDidRequestEditAlias(id: UUID, currentAlias: String?) {}
+
+        func panelDidRequestTogglePin(id: UUID) {
+            pinnedItemID = id
+        }
 
         func panelDidRequestAssignCollection(itemID: UUID, collectionID: UUID?) {
             assignedItemID = itemID

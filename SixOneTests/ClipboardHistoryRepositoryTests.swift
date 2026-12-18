@@ -57,6 +57,75 @@ struct ClipboardHistoryRepositoryTests {
         #expect(exhausted.isEmpty)
     }
 
+    @Test("窗口把置顶段排在未置顶之前，置顶按置顶时间倒序")
+    func windowOrdersPinnedFirst() async throws {
+        let env = try Env { context in
+            let first = ClipboardItem(kind: .text, text: "a")
+            first.pinnedAt = Date(timeIntervalSince1970: 100)
+            context.insert(first)
+            let plain = ClipboardItem(kind: .text, text: "b")
+            context.insert(plain)
+            let later = ClipboardItem(kind: .text, text: "c")
+            later.pinnedAt = Date(timeIntervalSince1970: 300)
+            context.insert(later)
+            return [first, plain, later]
+        }
+
+        let window = try await env.repository.window(query: HistoryQuery(text: ""), limit: 10)
+
+        #expect(window.pinned.map(\.id) == [env.items[2].id, env.items[0].id])
+        #expect(window.pinned.allSatisfy { $0.isPinned })
+        #expect(window.unpinned.map(\.id) == [env.items[1].id])
+        #expect(!window.hasOlder)
+    }
+
+    @Test("未置顶读取排除置顶：latest 与游标补位都跳过")
+    func unpinnedReadsExcludePinned() async throws {
+        let env = try Env { context in
+            (0..<4).map { index in
+                let item = ClipboardItem(kind: .text, text: "条目 \(index)")
+                if index == 1 || index == 3 {
+                    item.pinnedAt = Date()
+                }
+                context.insert(item)
+                return item
+            }
+        }
+
+        let latest = try await env.repository.latest(query: HistoryQuery(text: ""), limit: 10)
+        #expect(latest.map(\.id) == [env.items[2].id, env.items[0].id])
+
+        let older = try await env.repository.rows(
+            after: env.items[2].recencyID,
+            query: HistoryQuery(text: ""),
+            limit: 10
+        )
+        #expect(older.map(\.id) == [env.items[0].id])
+    }
+
+    @Test("置顶段同样受搜索与筛选约束")
+    func pinnedWindowHonorsQuery() async throws {
+        let env = try Env { context in
+            let pinnedText = ClipboardItem(kind: .text, text: "hello pinned")
+            pinnedText.pinnedAt = Date()
+            context.insert(pinnedText)
+            let plainText = ClipboardItem(kind: .text, text: "hello")
+            context.insert(plainText)
+            let pinnedOther = ClipboardItem(kind: .text, text: "other")
+            pinnedOther.pinnedAt = Date()
+            context.insert(pinnedOther)
+            return [pinnedText, plainText, pinnedOther]
+        }
+
+        let window = try await env.repository.window(
+            query: HistoryQuery(text: "hello"),
+            limit: 10
+        )
+
+        #expect(window.pinned.map(\.id) == [env.items[0].id])
+        #expect(window.unpinned.map(\.id) == [env.items[1].id])
+    }
+
     @Test("游标补位遵循搜索谓词，只返回命中的更旧条目")
     func rowsAfterCursorHonorsSearchPredicate() async throws {
         let env = try Env { context in
@@ -435,7 +504,7 @@ struct HistoryListAsyncTests {
 
         #expect(store.rows.count == store.windowLimit)
         #expect(store.hasOlder)
-        #expect(await repository.requestedLimits == [store.windowLimit + 1])
+        #expect(await repository.requestedLimits == [store.windowLimit])
         #expect(await repository.requestedQueries.count == 1)
     }
 

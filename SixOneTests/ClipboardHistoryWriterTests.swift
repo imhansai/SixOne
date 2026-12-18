@@ -93,6 +93,64 @@ struct ClipboardHistoryWriterTests {
         #expect(recorder.events.last == .rowUpdated(id: item.id))
     }
 
+    @Test("设置置顶：落库、广播排序变化、不改排序键与活动时间")
+    func setPinnedPersistsWithoutTouch() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let item = ClipboardItem(kind: .text, text: "要置顶")
+        item.refreshTitleSnapshot()
+        item.refreshContentKey()
+        context.insert(item)
+        try context.save()
+
+        let events = ClipboardHistoryEventBus()
+        let recorder = Recorder()
+        events.observe { [recorder] in recorder.events.append($0) }
+        let writer = ClipboardHistoryWriter(container: container, events: events)
+
+        let originalRecency = item.recencyID
+        let originalActivity = item.lastActivityAt
+        #expect(writer.setPinned(id: item.id, isPinned: true))
+        #expect(item.pinnedAt != nil)
+        #expect(item.recencyID == originalRecency, "设置置顶不该改变排序键")
+        #expect(item.lastActivityAt == originalActivity, "设置置顶不该刷新活动时间")
+        #expect(recorder.events == [.pinChanged(id: item.id)])
+
+        // 重复置顶保持原时间，不重复广播。
+        let pinnedAt = item.pinnedAt
+        #expect(writer.setPinned(id: item.id, isPinned: true))
+        #expect(item.pinnedAt == pinnedAt)
+        #expect(recorder.events.count == 1)
+
+        #expect(writer.setPinned(id: item.id, isPinned: false))
+        #expect(item.pinnedAt == nil)
+        #expect(recorder.events.last == .pinChanged(id: item.id))
+    }
+
+    @Test("置顶保存失败：回滚且不发事件")
+    func rollsBackFailedPin() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let item = ClipboardItem(kind: .text, text: "回滚置顶")
+        context.insert(item)
+        try context.save()
+
+        let events = ClipboardHistoryEventBus()
+        let recorder = Recorder()
+        events.observe { [recorder] in recorder.events.append($0) }
+        let writer = ClipboardHistoryWriter(
+            container: container,
+            events: events,
+            persist: { throw SaveFailure.simulated }
+        )
+        writer.onPersistenceFailure = { [recorder] in recorder.failures.append($0) }
+
+        #expect(!writer.setPinned(id: item.id, isPinned: true))
+        #expect(item.pinnedAt == nil)
+        #expect(recorder.failures == ["设置置顶"])
+        #expect(recorder.events.isEmpty)
+    }
+
     @Test("bookmark 回写失败：只记日志，不上报保存失败")
     func refreshFailureIsSilent() throws {
         let container = try makeContainer()

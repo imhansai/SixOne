@@ -27,6 +27,8 @@ nonisolated struct HistoryRow: Identifiable, Sendable, Equatable {
     let lastActivityAt: Date
     /// 分组归属；nil 表示未分组。列表筛选与行菜单使用。
     let collectionID: UUID?
+    /// 是否置顶；置顶行恒在窗口前段。
+    let isPinned: Bool
 
     init(
         id: UUID,
@@ -41,7 +43,8 @@ nonisolated struct HistoryRow: Identifiable, Sendable, Equatable {
         thumbnailVersion: Int?,
         sourceAppBundleIdentifier: String?,
         lastActivityAt: Date,
-        collectionID: UUID? = nil
+        collectionID: UUID? = nil,
+        isPinned: Bool = false
     ) {
         self.id = id
         self.recencyID = recencyID
@@ -56,6 +59,7 @@ nonisolated struct HistoryRow: Identifiable, Sendable, Equatable {
         self.sourceAppBundleIdentifier = sourceAppBundleIdentifier
         self.lastActivityAt = lastActivityAt
         self.collectionID = collectionID
+        self.isPinned = isPinned
     }
 }
 
@@ -65,7 +69,7 @@ nonisolated extension HistoryRow {
         [
             \.id, \.recencyID, \.kindRaw, \.titleSnapshot, \.alias, \.thumbnailData, \.thumbnailVersion,
             \.filePath, \.filePaths, \.contentType, \.sourceAppBundleIdentifier, \.lastActivityAt,
-            \.collectionID,
+            \.collectionID, \.pinnedAt,
         ]
     }
 
@@ -84,13 +88,25 @@ nonisolated extension HistoryRow {
             thumbnailVersion: item.thumbnailVersion,
             sourceAppBundleIdentifier: item.sourceAppBundleIdentifier,
             lastActivityAt: item.lastActivityAt,
-            collectionID: item.collectionID
+            collectionID: item.collectionID,
+            isPinned: item.pinnedAt != nil
         )
     }
 }
 
+/// 一窗列表数据：置顶段 + 未置顶窗口。
+nonisolated struct HistoryWindow: Sendable, Equatable {
+    let pinned: [HistoryRow]
+    let unpinned: [HistoryRow]
+    /// 未置顶窗口是否还有更旧的。
+    let hasOlder: Bool
+}
+
 nonisolated protocol ClipboardHistoryRepository: Sendable {
-    /// 最近 `limit` 条行快照，按 recencyID 倒序；query 为空表示浏览全部。
+    /// 置顶段按置顶时间倒序在前，未置顶按 recencyID 倒序在后。
+    func window(query: HistoryQuery, limit: Int) async throws -> HistoryWindow
+
+    /// 最近 `limit` 条未置顶行快照，按 recencyID 倒序；query 为空表示浏览全部。
     func latest(query: HistoryQuery, limit: Int) async throws -> [HistoryRow]
 
     /// 比 `cursor` 更旧的 `limit` 条；删除补位用，走 recencyID 索引。
@@ -120,6 +136,41 @@ actor SwiftDataHistoryRepository: ClipboardHistoryRepository {
         self.container = container
     }
 
+    func window(query: HistoryQuery, limit: Int) async throws -> HistoryWindow {
+        let context = ModelContext(container)
+
+        var pinnedDescriptor = FetchDescriptor<ClipboardItem>(
+            sortBy: [
+                SortDescriptor(\ClipboardItem.pinnedAt, order: .reverse),
+                SortDescriptor(\ClipboardItem.recencyID, order: .reverse),
+            ]
+        )
+        pinnedDescriptor.predicate = ClipboardHistoryPredicate.make(
+            query: query,
+            pinned: .pinnedOnly
+        )
+        pinnedDescriptor.fetchLimit = limit
+        pinnedDescriptor.propertiesToFetch = HistoryRow.readProperties
+        let pinned = try context.fetch(pinnedDescriptor).map(HistoryRow.init)
+
+        var unpinnedDescriptor = FetchDescriptor<ClipboardItem>(
+            sortBy: [SortDescriptor(\ClipboardItem.recencyID, order: .reverse)]
+        )
+        unpinnedDescriptor.predicate = ClipboardHistoryPredicate.make(
+            query: query,
+            pinned: .unpinnedOnly
+        )
+        unpinnedDescriptor.fetchLimit = limit + 1
+        unpinnedDescriptor.propertiesToFetch = HistoryRow.readProperties
+        let unpinned = try context.fetch(unpinnedDescriptor).map(HistoryRow.init)
+
+        return HistoryWindow(
+            pinned: pinned,
+            unpinned: Array(unpinned.prefix(limit)),
+            hasOlder: unpinned.count > limit
+        )
+    }
+
     func latest(query: HistoryQuery, limit: Int) async throws -> [HistoryRow] {
         try fetch(query: query, after: nil, limit: limit)
     }
@@ -133,7 +184,11 @@ actor SwiftDataHistoryRepository: ClipboardHistoryRepository {
         var descriptor = FetchDescriptor<ClipboardItem>(
             sortBy: [SortDescriptor(\ClipboardItem.recencyID, order: .reverse)]
         )
-        descriptor.predicate = ClipboardHistoryPredicate.make(query: query, olderThan: cursor)
+        descriptor.predicate = ClipboardHistoryPredicate.make(
+            query: query,
+            olderThan: cursor,
+            pinned: .unpinnedOnly
+        )
         descriptor.fetchLimit = limit
         descriptor.propertiesToFetch = HistoryRow.readProperties
         return try context.fetch(descriptor).map(HistoryRow.init)

@@ -482,6 +482,98 @@ struct HistoryListRefreshTests {
         #expect(store.rows.map(\.title) == ["新一"], "旧搜索结果混进了新查询")
     }
 
+    @Test("置顶条目排在窗口最前，新捕获插在置顶段之后")
+    func pinnedRowsStayAboveUnpinned() async throws {
+        let harness = try Harness(itemCount: 3)
+        try harness.pin(harness.itemIDs[1], notify: false)
+        await harness.store.loadLatestAndWait()
+
+        #expect(harness.store.rows.map(\.id) == [
+            harness.itemIDs[1], harness.itemIDs[2], harness.itemIDs[0],
+        ])
+        #expect(harness.store.pinnedRowCount == 1)
+
+        let newID = try harness.copy("新条目")
+        await settle(harness.store)
+
+        #expect(harness.store.rows.map(\.id) == [
+            harness.itemIDs[1], newID, harness.itemIDs[2], harness.itemIDs[0],
+        ])
+        #expect(harness.store.pinnedRowCount == 1)
+    }
+
+    @Test("触达置顶条目原位刷新，不改变置顶段顺序")
+    func touchingPinnedRowKeepsPinOrder() async throws {
+        let harness = try Harness(itemCount: 3)
+        try harness.pin(harness.itemIDs[0], at: Date(timeIntervalSince1970: 100), notify: false)
+        try harness.pin(harness.itemIDs[1], at: Date(timeIntervalSince1970: 200), notify: false)
+        await harness.store.loadLatestAndWait()
+        #expect(harness.store.rows.map(\.id) == [
+            harness.itemIDs[1], harness.itemIDs[0], harness.itemIDs[2],
+        ])
+
+        try harness.touch(harness.itemIDs[0])
+        await settle(harness.store)
+
+        #expect(harness.store.rows.map(\.id) == [
+            harness.itemIDs[1], harness.itemIDs[0], harness.itemIDs[2],
+        ], "触达置顶条目不应改变置顶段顺序")
+        #expect(harness.store.pinnedRowCount == 2)
+    }
+
+    @Test("删除置顶条目只移除该行，不从未置顶补位")
+    func deletingPinnedRowDoesNotBackfill() async throws {
+        let harness = try Harness(itemCount: 3)
+        try harness.pin(harness.itemIDs[1], notify: false)
+        await harness.store.loadLatestAndWait()
+
+        try harness.delete(harness.itemIDs[1])
+        await settle(harness.store)
+
+        #expect(harness.store.rows.map(\.id) == [harness.itemIDs[2], harness.itemIDs[0]])
+        #expect(harness.store.pinnedRowCount == 0)
+    }
+
+    @Test("删除未置顶补位时，置顶行不占用窗口名额")
+    func backfillIgnoresPinnedRows() async throws {
+        let harness = try Harness(itemCount: 1005)
+        try harness.pin(harness.itemIDs[1004], notify: false)
+        await harness.store.loadLatestAndWait()
+        #expect(harness.store.rows.count == harness.store.windowLimit + 1)
+        #expect(harness.store.pinnedRowCount == 1)
+
+        try harness.delete(harness.itemIDs[500])
+        await settle(harness.store)
+
+        #expect(
+            harness.store.rows.count == harness.store.windowLimit + 1,
+            "删除后置顶段之外的窗口缩水了"
+        )
+        #expect(harness.store.rows.last?.id == harness.itemIDs[3], "没有补进更旧的条目")
+    }
+
+    @Test("置顶状态变化触发整窗重载，置顶段边界更新")
+    func reloadsAfterPinChanged() async {
+        let first = HistoryRow.stub(title: "A")
+        let second = HistoryRow.stub(title: "B")
+        let repository = FakeHistoryRepository(rowsByQuery: ["": [first, second]])
+        let events = ClipboardHistoryEventBus()
+        let store = HistoryListStore(repository: repository, events: events)
+        await store.loadLatestAndWait()
+        let queriesBefore = await repository.requestedQueries.count
+
+        await repository.setRows([
+            HistoryRow.stub(title: "A", id: first.id, isPinned: true),
+            second,
+        ], for: "")
+        events.post(.pinChanged(id: first.id))
+        await settle(store)
+
+        #expect(await repository.requestedQueries.count == queriesBefore + 1)
+        #expect(store.rows.map(\.id) == [first.id, second.id])
+        #expect(store.pinnedRowCount == 1)
+    }
+
     /// 等事件链路走完：先等串行事件链，再等它挂起的加载；固定轮询或 sleep 都等不准。
     private func settle(_ store: HistoryListStore) async {
         await store.waitForPendingEvents()
@@ -547,6 +639,16 @@ struct HistoryListRefreshTests {
             item.lastActivityAt = Date()
             try context.save()
             events.post(.touched(id: id))
+        }
+
+        func pin(_ id: UUID, at date: Date = Date(), notify: Bool = true) throws {
+            let descriptor = FetchDescriptor<ClipboardItem>(
+                predicate: #Predicate { $0.id == id }
+            )
+            guard let item = try context.fetch(descriptor).first else { return }
+            item.pinnedAt = date
+            try context.save()
+            if notify { events.post(.pinChanged(id: id)) }
         }
 
         func clearAll() throws {

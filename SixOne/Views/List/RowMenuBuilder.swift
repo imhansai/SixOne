@@ -153,7 +153,7 @@ struct RowMenuBuilder {
         canOpenExternally: Bool
     ) -> NSMenuItem {
         let item = menuItem(
-            command.title(alias: row.alias),
+            command.title(alias: row.alias, isPinned: row.isPinned),
             target: anchor,
             keyEquivalent: command.keyEquivalent ?? "",
             modifiers: command.modifiers,
@@ -184,6 +184,8 @@ struct RowMenuBuilder {
                 id: row.id,
                 currentAlias: AliasNormalizer.displayable(row.alias)
             )
+        case .pin:
+            actions?.panelDidRequestTogglePin(id: row.id)
         case .share:
             actions?.panelDidRequestShare(id: row.id, anchorView: anchor)
         case .open:

@@ -265,6 +265,10 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate, PanelActionHan
         createCollection(assigningItemID: assigningItemID)
     }
 
+    func panelDidRequestTogglePin(id: UUID) {
+        itemActions.togglePin(id: id)
+    }
+
     func panelDidRequestAssignCollection(itemID: UUID, collectionID: UUID?) {
         let currentCollectionID = manager.fetchLightItem(id: itemID)?.collectionID
         guard currentCollectionID != collectionID else { return }
@@ -425,8 +429,11 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate, PanelActionHan
     /// 搜索命中回到历史：清空搜索，待窗口落定后把条目放回视口里的同一行位置。
     func panelDidRequestShowInHistory(id: UUID) {
         guard store.isSearching else { return }
-        let rowsAbove = store.rows.firstIndex { $0.id == id }
-            .map { max(0, $0 - navigationState.fullyVisibleFirstIndex) } ?? 0
+        let row = store.rows.first { $0.id == id }
+        let rowsAbove = row?.isPinned == true
+            ? 0
+            : store.rows.firstIndex { $0.id == id }
+                .map { max(0, $0 - navigationState.fullyVisibleFirstIndex) } ?? 0
         searchSession.clearForLocation(id: id, rowsAbove: rowsAbove)
         focusZones.focusList(selectingFirstRow: false)
     }

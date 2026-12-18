@@ -18,6 +18,8 @@ final class HistoryListStore {
     private let logger = AppLog.logger("HistoryList")
     let windowLimit = 1000
     private(set) var rows: [HistoryRow] = []
+    /// `rows` 前段置顶行数；置顶段恒在未置顶窗口之前。
+    private(set) var pinnedRowCount = 0
     private(set) var hasOlder = false
     private(set) var isLoading = false
     /// 最近一次加载是否失败；失败时保留旧 rows，文案由视图层给。
@@ -151,7 +153,8 @@ final class HistoryListStore {
                 return
             }
             self.didFailToLoad = false
-            self.rows = window.rows
+            self.rows = window.pinned + window.unpinned
+            self.pinnedRowCount = window.pinned.count
             self.rowsQuery = activeQuery.text
             self.rowsFilter = activeQuery.filter
             self.rowsLoadedOnDay = Calendar.current.startOfDay(for: Date())
@@ -194,14 +197,9 @@ final class HistoryListStore {
         return receivedNewContentWhileHidden
     }
 
-    private func fetchWindow(query: HistoryQuery) async -> (rows: [HistoryRow], hasOlder: Bool)? {
+    private func fetchWindow(query: HistoryQuery) async -> HistoryWindow? {
         do {
-            let fetched = try await repository.latest(
-                query: query,
-                limit: windowLimit + 1
-            )
-            let hasOlder = fetched.count > windowLimit
-            return (Array(fetched.prefix(windowLimit)), hasOlder)
+            return try await repository.window(query: query, limit: windowLimit)
         } catch {
             logger.error("读取历史失败：\(error.localizedDescription, privacy: .public)")
             return nil
@@ -232,10 +230,16 @@ final class HistoryListStore {
         // await 期间可能已换查询，或新窗口已包含该行。
         guard rowsMatchActiveQuery, !rows.contains(where: { $0.id == id }) else { return }
         guard rowMatchesActiveFilter(row) else { return }
-        rows.insert(row, at: 0)
-        if rows.count > windowLimit {
-            rows.removeLast(rows.count - windowLimit)
-            hasOlder = true
+        if row.isPinned {
+            rows.insert(row, at: 0)
+            pinnedRowCount += 1
+        } else {
+            rows.insert(row, at: min(pinnedRowCount, rows.count))
+            let unpinnedOverflow = rows.count - pinnedRowCount - windowLimit
+            if unpinnedOverflow > 0 {
+                rows.removeLast(unpinnedOverflow)
+                hasOlder = true
+            }
         }
         dataRevision &+= 1
         invalidatePendingLoad()
@@ -251,10 +255,15 @@ final class HistoryListStore {
             return
         }
         guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
-        var updated = rows
-        updated.remove(at: index)
-        updated.insert(refreshed, at: 0)
-        rows = updated
+        if refreshed.isPinned {
+            // 置顶顺序由 pinnedAt 决定，触达只刷新内容，不改位置。
+            rows[index] = refreshed
+        } else {
+            var updated = rows
+            updated.remove(at: index)
+            updated.insert(refreshed, at: min(pinnedRowCount, updated.count))
+            rows = updated
+        }
         dataRevision &+= 1
         invalidatePendingLoad()
     }
@@ -281,13 +290,23 @@ final class HistoryListStore {
         var updated = rows
         updated.remove(at: index)
 
-        if updated.isEmpty, hasOlder {
-            // 窗口删空但库里还有更旧的：整窗重取。
+        if index < pinnedRowCount {
+            // 删置顶行不影响未置顶窗口。
+            pinnedRowCount -= 1
+            rows = updated
+            dataRevision &+= 1
+            invalidatePendingLoad()
+            return
+        }
+
+        let unpinnedCount = updated.count - pinnedRowCount
+        if unpinnedCount == 0, hasOlder {
+            // 未置顶窗口删空但库里还有更旧的：整窗重取。
             startWindowLoad()
             return
         }
-        if hasOlder, let cursor = updated.last?.recencyID {
-            let needed = windowLimit - updated.count
+        if hasOlder, unpinnedCount < windowLimit, let cursor = updated.last?.recencyID {
+            let needed = windowLimit - unpinnedCount
             let generation = self.generation
             let revision = dataRevision
             let activeQuery = self.activeQuery
@@ -358,6 +377,7 @@ final class HistoryListStore {
             // 条目清空：与滚动位置无关地立即清空，视口锚点归零，否则后续拷贝会被误判为滚到深处。
             topVisibleIndex = 0
             rows = []
+            pinnedRowCount = 0
             hasOlder = false
             isLoading = false
             dataRevision &+= 1
@@ -413,6 +433,9 @@ final class HistoryListStore {
                 // 命中集合变了：需要补位或按排序插入，整窗重查最稳。
                 startWindowLoad()
             }
+        case .pinChanged:
+            // 置顶段边界变化，整窗重取。
+            startWindowLoad()
         case .deleted(let id):
             await deleteRowAndBackfill(id: id)
         case .collectionsChanged:

@@ -248,6 +248,13 @@ final class PanelItemActions {
         requestDelete(id: item.id)
     }
 
+    // MARK: - 置顶
+
+    func togglePin(id: UUID) {
+        guard let isPinned = manager.isPinned(id: id) else { return }
+        manager.setPinned(id: id, isPinned: !isPinned)
+    }
+
     // MARK: - 删除 / 清空
 
     func requestDelete(id: UUID) {
@@ -293,7 +300,7 @@ final class PanelItemActions {
         ConfirmationAlert.present(
             on: panel,
             title: Localizer.string("Clear History?"),
-            message: Localizer.string("This deletes all clipboard history. It cannot be undone."),
+            message: Localizer.string("This deletes all unpinned clipboard history. Pinned items are kept. It cannot be undone."),
             actionTitle: Localizer.string("Clear History"),
             onAction: { [weak self] in
                 guard let self else { return }

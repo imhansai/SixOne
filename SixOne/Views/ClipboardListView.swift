@@ -203,13 +203,14 @@ struct ClipboardListView: View {
             deleteRow: { coordinator.requestDelete(id: $0) },
             collections: { context.collections?.groups ?? [] },
             canLocateInHistory: { row in
-                guard store.isSearching,
-                      let rank = manager.historyRank(
-                          ofRowWith: row.recencyID,
-                          filter: store.filter,
-                          upTo: store.windowLimit
-                      )
-                else { return false }
+                guard store.isSearching else { return false }
+                // 置顶行清空搜索后仍在顶部，不受未置顶窗口名次限制。
+                if row.isPinned { return true }
+                guard let rank = manager.historyRank(
+                    ofRowWith: row.recencyID,
+                    filter: store.filter,
+                    upTo: store.windowLimit
+                ) else { return false }
                 return rank < store.windowLimit
             }
         )

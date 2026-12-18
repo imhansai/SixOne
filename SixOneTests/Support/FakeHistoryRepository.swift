@@ -66,6 +66,25 @@ actor FakeHistoryRepository: ClipboardHistoryRepository {
         isFailing = false
     }
 
+    func window(query: HistoryQuery, limit: Int) async throws -> HistoryWindow {
+        requestedQueries.append(query.text)
+        requestedLimits.append(limit)
+        if let delay = delaysByQuery[query] {
+            try? await Task.sleep(for: delay)
+        }
+        if isFailing {
+            throw FakeHistoryError.readFailed
+        }
+        returnedQueries.append(query.text)
+        let all = rowsByQuery[query] ?? []
+        let unpinned = all.filter { !$0.isPinned }
+        return HistoryWindow(
+            pinned: Array(all.filter(\.isPinned).prefix(limit)),
+            unpinned: Array(unpinned.prefix(limit)),
+            hasOlder: unpinned.count > limit
+        )
+    }
+
     func latest(query: HistoryQuery, limit: Int) async throws -> [HistoryRow] {
         requestedQueries.append(query.text)
         requestedLimits.append(limit)
@@ -76,7 +95,7 @@ actor FakeHistoryRepository: ClipboardHistoryRepository {
             throw FakeHistoryError.readFailed
         }
         returnedQueries.append(query.text)
-        return Array((rowsByQuery[query] ?? []).prefix(limit))
+        return Array((rowsByQuery[query] ?? []).filter { !$0.isPinned }.prefix(limit))
     }
 
     func rows(after cursor: UUID, query: HistoryQuery, limit: Int) async throws -> [HistoryRow] {
@@ -89,7 +108,7 @@ actor FakeHistoryRepository: ClipboardHistoryRepository {
             throw FakeHistoryError.readFailed
         }
         returnedQueries.append(query.text)
-        let all = rowsByQuery[query] ?? []
+        let all = (rowsByQuery[query] ?? []).filter { !$0.isPinned }
         guard let index = all.firstIndex(where: { $0.recencyID == cursor }) else { return [] }
         return Array(all[(index + 1)...].prefix(limit))
     }
@@ -187,7 +206,8 @@ extension HistoryRow {
         alias: String? = nil,
         sourceAppBundleIdentifier: String? = nil,
         lastActivityAt: Date = Date(),
-        collectionID: UUID? = nil
+        collectionID: UUID? = nil,
+        isPinned: Bool = false
     ) -> HistoryRow {
         HistoryRow(
             id: id,
@@ -202,7 +222,8 @@ extension HistoryRow {
             thumbnailVersion: nil,
             sourceAppBundleIdentifier: sourceAppBundleIdentifier,
             lastActivityAt: lastActivityAt,
-            collectionID: collectionID
+            collectionID: collectionID,
+            isPinned: isPinned
         )
     }
 }

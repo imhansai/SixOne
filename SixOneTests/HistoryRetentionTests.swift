@@ -101,6 +101,45 @@ struct HistoryRetentionTests {
         #expect(harness.itemsNewestFirst().isEmpty)
     }
 
+    @Test("置顶条目即使过期也不裁剪")
+    func keepsPinnedEvenWhenExpired() async throws {
+        let harness = try ClipboardHarness(retention: .oneMonth)
+        harness.pasteboard.simulateCopy(text: "pinned")
+        await harness.pollAndWait()
+        harness.pasteboard.simulateCopy(text: "expired")
+        await harness.pollAndWait()
+
+        let pinned = try #require(harness.itemsNewestFirst().first { $0.text == "pinned" })
+        pinned.lastActivityAt = Date().addingTimeInterval(-40 * 24 * 3600)
+        pinned.pinnedAt = Date()
+        let expired = try #require(harness.itemsNewestFirst().first { $0.text == "expired" })
+        expired.lastActivityAt = Date().addingTimeInterval(-40 * 24 * 3600)
+        try harness.context.save()
+
+        await harness.manager.performMaintenance()
+
+        #expect(harness.itemsNewestFirst().map(\.text) == ["pinned"])
+        #expect(harness.recorder.events.contains(.trimmed))
+    }
+
+    @Test("清空历史保留置顶条目")
+    func clearAllKeepsPinned() async throws {
+        let harness = try ClipboardHarness(retention: .unlimited)
+        harness.pasteboard.simulateCopy(text: "pinned")
+        await harness.pollAndWait()
+        harness.pasteboard.simulateCopy(text: "plain")
+        await harness.pollAndWait()
+
+        let pinned = try #require(harness.itemsNewestFirst().first { $0.text == "pinned" })
+        pinned.pinnedAt = Date()
+        try harness.context.save()
+
+        await harness.manager.clearAll()
+
+        #expect(harness.itemsNewestFirst().map(\.text) == ["pinned"])
+        #expect(harness.recorder.events.last == .cleared)
+    }
+
     @Test("启动时就按当前保留时长裁一次")
     func trimsOnLaunch() async throws {
         let harness = try ClipboardHarness(retention: .oneMonth) { context in

@@ -8,17 +8,32 @@
 import Foundation
 import SwiftData
 
+/// 取数限定在置顶段或未置顶段。
+nonisolated enum PinnedScope: Sendable {
+    case pinnedOnly
+    case unpinnedOnly
+}
+
 nonisolated enum ClipboardHistoryPredicate {
     /// 每个维度单独成谓词再合取；单条表达式过长会拖垮类型检查，也方便独立测试。
     static func make(
         query: HistoryQuery,
         newerThan: UUID? = nil,
-        olderThan: UUID? = nil
+        olderThan: UUID? = nil,
+        pinned: PinnedScope? = nil
     ) -> Predicate<ClipboardItem>? {
         let text = query.text
         let filter = query.filter
         var predicates: [Predicate<ClipboardItem>] = []
 
+        switch pinned {
+        case .pinnedOnly:
+            predicates.append(#Predicate { $0.pinnedAt != nil })
+        case .unpinnedOnly:
+            predicates.append(#Predicate { $0.pinnedAt == nil })
+        case nil:
+            break
+        }
         if let olderThan {
             predicates.append(#Predicate { $0.recencyID < olderThan })
         }

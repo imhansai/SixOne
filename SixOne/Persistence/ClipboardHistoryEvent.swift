@@ -15,6 +15,8 @@ enum ClipboardHistoryEvent: Equatable {
     case thumbnailUpdated(id: UUID)
     /// 条目元数据变化（如别名），原位刷新不改顺序。
     case rowUpdated(id: UUID)
+    /// 置顶状态变化，列表需整窗重载。
+    case pinChanged(id: UUID)
     case deleted(id: UUID)
     /// 批量裁剪，列表可能仍有剩余。
     case trimmed

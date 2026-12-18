@@ -94,6 +94,10 @@ private actor GatedCollectionsRepository: ClipboardHistoryRepository {
         return rows
     }
 
+    func window(query: HistoryQuery, limit: Int) async throws -> HistoryWindow {
+        HistoryWindow(pinned: [], unpinned: [], hasOlder: false)
+    }
+
     func latest(query: HistoryQuery, limit: Int) async throws -> [HistoryRow] { [] }
 
     func rows(after cursor: UUID, query: HistoryQuery, limit: Int) async throws -> [HistoryRow] { [] }

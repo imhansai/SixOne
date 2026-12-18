@@ -31,7 +31,7 @@ struct StorageSettingsView: View {
             } header: {
                 Text("History")
             } footer: {
-                Text("Includes the history database and attachments; clearing history may not free disk space immediately. Images and rich text are trimmed oldest-first when they exceed the storage limit; the most recent item is always kept.")
+                Text("Includes the history database and attachments; clearing history may not free disk space immediately. Images and rich text are trimmed oldest-first when they exceed the storage limit; the most recent item and pinned items are always kept.")
             }
 
             Section {
@@ -109,7 +109,7 @@ struct StorageSettingsView: View {
         ConfirmationAlert.present(
             on: window,
             title: Localizer.string("Clear History?"),
-            message: Localizer.string("This deletes all clipboard history. It cannot be undone."),
+            message: Localizer.string("This deletes all unpinned clipboard history. Pinned items are kept. It cannot be undone."),
             actionTitle: Localizer.string("Clear History"),
             onAction: {
                 Task {

@@ -2,9 +2,9 @@
 //  SixOneSchemaV6.swift
 //  SixOne
 //
-//  当前模型定义（V6）。V6 在 V5 上新增分组排序位置；
+//  V6 模型定义（已冻结）。V6 在 V5 上新增分组排序位置；
 //  V5 → V6 只做轻量结构迁移，旧分组统一起始位置。
-//  V1/V2/V3/V4/V5 已冻结，改字段从 V6 复制出新版本。
+//  当前版本见 V7，改字段从 V7 复制出新版本。
 //
 
 import Foundation
@@ -269,7 +269,3 @@ nonisolated enum SixOneSchemaV6: VersionedSchema {
         }
     }
 }
-
-/// 当前版本：业务代码只认这个名字；升级 schema 时改这里，不要改已冻结的旧版本。
-typealias ClipboardItem = SixOneSchemaV6.ClipboardItem
-typealias ClipboardCollection = SixOneSchemaV6.ClipboardCollection
