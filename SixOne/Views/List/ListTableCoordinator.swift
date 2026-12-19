@@ -221,7 +221,9 @@ class ListTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate
             }
         }
         // 行视图可能在按下与抬起之间被回收，用窗口级监听收口手势。
-        clickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) {
+        clickMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.leftMouseDown, .leftMouseUp, .leftMouseDragged]
+        ) {
             [weak self] event in
             MainActor.assumeIsolated {
                 self?.handleClickMonitor(event)

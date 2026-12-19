@@ -60,6 +60,12 @@ struct HistoryListTableView: NSViewRepresentable {
     var onVisibleRowRangeChanged: ((ClosedRange<Int>) -> Void)?
     var onScrollerLayoutChanged: ((Bool) -> Void)?
     var beep: () -> Void = { NSSound.beep() }
+    /// `rows` 前段置顶行数；拖拽只允许在置顶段内移动。
+    var pinnedRowCount = 0
+    var onDragSelect: (UUID) -> Void = { _ in }
+    var onMovePinned: (UUID, UUID, PinnedPlacement) -> Bool = { _, _, _ in false }
+    var onDragBegan: (UUID) -> Void = { _ in }
+    var onDragEnded: (HistoryDragEndOutcome) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
@@ -130,6 +136,7 @@ struct HistoryListTableView: NSViewRepresentable {
     }
 
     static func dismantleNSView(_ nsView: NSScrollView, coordinator: Coordinator) {
+        coordinator.cancelDragForTeardown()
         coordinator.removeObservers()
     }
 
@@ -144,6 +151,15 @@ struct HistoryListTableView: NSViewRepresentable {
         private var copiedItemID: UUID?
         private var isSelectionActive = false
         private var quickPasteRange: ClosedRange<Int>?
+        private var pinnedRowCount = 0
+        private var dragSelect: (UUID) -> Void = { _ in }
+        private var movePinned: (UUID, UUID, PinnedPlacement) -> Bool = { _, _, _ in false }
+        private var dragBegan: (UUID) -> Void = { _ in }
+        private var dragEnded: (HistoryDragEndOutcome) -> Void = { _ in }
+        private var draggingRowID: UUID?
+        private var dragPreview: HistoryDragPreview?
+        private var dragSession: HistoryDragSession?
+        private var dropTargetView: HistoryDropTargetView?
 
         private var reloadedDataRevision: Int?
         private var reloadedLocale: Locale?
@@ -170,7 +186,12 @@ struct HistoryListTableView: NSViewRepresentable {
 
         // MARK: - 行数据
 
-        override var rowCount: Int { rows.count }
+        /// 拖拽预览期间显示预览顺序，否则显示规范行。
+        private var displayRows: [HistoryRow] { dragPreview?.rows ?? rows }
+
+        var displayedRowIDs: [UUID] { displayRows.map(\.id) }
+
+        override var rowCount: Int { displayRows.count }
         override var rowViewIdentifier: NSUserInterfaceItemIdentifier { Self.rowViewIdentifier }
         override var cellIdentifier: NSUserInterfaceItemIdentifier { Self.cellIdentifier }
 
@@ -179,12 +200,13 @@ struct HistoryListTableView: NSViewRepresentable {
         }
 
         override func bottomPadding(row: Int) -> CGFloat {
-            row == rows.count - 1 ? ClipboardLayout.verticalPadding : 0
+            row == displayRows.count - 1 ? ClipboardLayout.verticalPadding : 0
         }
 
         override func makeRowContent(at index: Int, topPadding: CGFloat, bottomPadding: CGFloat) -> AnyView {
-            guard rows.indices.contains(index), let makeRow else { return AnyView(Color.clear) }
-            return makeRow(rows[index], index, topPadding, bottomPadding)
+            let display = displayRows
+            guard display.indices.contains(index), let makeRow else { return AnyView(Color.clear) }
+            return makeRow(display[index], index, topPadding, bottomPadding)
         }
 
         /// 收下本轮落点与回调；行视图在这里拼好，环境逐行注入。
@@ -194,6 +216,11 @@ struct HistoryListTableView: NSViewRepresentable {
             isSelectionActive = parent.isSelectionActive
             quickPasteRange = parent.quickPasteRange
             beep = parent.beep
+            pinnedRowCount = parent.pinnedRowCount
+            dragSelect = parent.onDragSelect
+            movePinned = parent.onMovePinned
+            dragBegan = parent.onDragBegan
+            dragEnded = parent.onDragEnded
             rowClickTracker.onSelect = parent.onSelect
             rowClickTracker.onActivate = parent.onActivate
             let tracker = rowClickTracker
@@ -201,7 +228,7 @@ struct HistoryListTableView: NSViewRepresentable {
             let copiedID = parent.copiedItemID
             let selectionActive = parent.isSelectionActive
             let quickPasteRange = parent.quickPasteRange
-            makeRow = { [context = parent.context, locale = parent.locale] row, index, topPadding, bottomPadding in
+            makeRow = { [weak self, context = parent.context, locale = parent.locale] row, index, topPadding, bottomPadding in
                 AnyView(
                     ClipboardRowView(
                         row: row,
@@ -209,6 +236,7 @@ struct HistoryListTableView: NSViewRepresentable {
                         isSelected: row.id == selectedID,
                         isListActive: selectionActive,
                         isCopied: row.id == copiedID,
+                        isDragPlaceholder: self?.draggingRowID == row.id,
                         listTopPadding: topPadding,
                         listBottomPadding: bottomPadding,
                         onSelect: { parent.onSelect($0) },
@@ -234,11 +262,37 @@ struct HistoryListTableView: NSViewRepresentable {
             }
 
             let newRows = parent.rows
+            var abandonedPreview = false
+            if var preview = dragPreview {
+                let merged = preview.merge(newRows)
+                if merged.merged {
+                    rows = newRows
+                    dragPreview = preview
+                    reloadedDataRevision = parent.dataRevision
+                    reloadedRowCount = newRows.count
+                    reloadedLocale = parent.locale
+                    if localeChanged {
+                        selectionMirror.reset()
+                        tableView.reloadData()
+                        renderedSelection = RenderedSelection(id: selectedItemID, isActive: isSelectionActive)
+                        renderedCopyFeedbackID = copiedItemID
+                        return true
+                    }
+                    for index in merged.changedPreviewIndices {
+                        refreshRowContent(at: index, in: tableView)
+                    }
+                    return false
+                }
+                dragPreview = nil
+                abandonedPreview = true
+            }
+
             reloadedDataRevision = parent.dataRevision
             reloadedRowCount = newRows.count
             reloadedLocale = parent.locale
 
-            let idsChanged = rows.count != newRows.count
+            let idsChanged = abandonedPreview
+                || rows.count != newRows.count
                 || zip(rows, newRows).contains { pair in pair.0.id != pair.1.id }
             guard localeChanged || idsChanged else {
                 let oldRows = rows
@@ -266,7 +320,7 @@ struct HistoryListTableView: NSViewRepresentable {
             let previous = renderedSelection
             renderedSelection = current
             for id in Set([previous.id, current.id].compactMap { $0 }) {
-                guard let index = rows.firstIndex(where: { $0.id == id }) else { continue }
+                guard let index = displayRows.firstIndex(where: { $0.id == id }) else { continue }
                 refreshRowContent(at: index, in: tableView)
             }
         }
@@ -277,7 +331,7 @@ struct HistoryListTableView: NSViewRepresentable {
             let previous = renderedCopyFeedbackID
             renderedCopyFeedbackID = copiedItemID
             for id in Set([previous, copiedItemID].compactMap { $0 }) {
-                guard let index = rows.firstIndex(where: { $0.id == id }) else { continue }
+                guard let index = displayRows.firstIndex(where: { $0.id == id }) else { continue }
                 refreshRowContent(at: index, in: tableView)
             }
         }
@@ -287,7 +341,7 @@ struct HistoryListTableView: NSViewRepresentable {
         /// 把模型选中单向同步到表格，表格不回写。
         func syncSelection(in tableView: NSTableView) {
             selectionMirror.sync(selectedItemID, in: tableView) { id in
-                rows.firstIndex(where: { $0.id == id })
+                displayRows.firstIndex(where: { $0.id == id })
             }
         }
 
@@ -315,16 +369,17 @@ struct HistoryListTableView: NSViewRepresentable {
             in tableView: NSTableView,
             of scrollView: ListScrollView
         ) {
-            guard !rows.isEmpty else { return }
+            let display = displayRows
+            guard !display.isEmpty else { return }
 
             let index: Int
             var alignsContext = false
             switch command.target {
             case .row(let id):
-                guard let found = rows.firstIndex(where: { $0.id == id }) else { return }
+                guard let found = display.firstIndex(where: { $0.id == id }) else { return }
                 index = found
             case .rowWithContext(let id, let rowsAbove):
-                guard let found = rows.firstIndex(where: { $0.id == id }) else { return }
+                guard let found = display.firstIndex(where: { $0.id == id }) else { return }
                 // 让目标行上方保留同样多的行：视口位置与来源窗口一致。
                 index = max(0, found - rowsAbove)
                 alignsContext = true
@@ -368,7 +423,7 @@ struct HistoryListTableView: NSViewRepresentable {
                 rowClickTracker.cancel()
             case .leftMouseUp:
                 guard let pressed = rowClickTracker.pressedRowID else { return }
-                guard let index = rows.firstIndex(where: { $0.id == pressed }) else {
+                guard let index = displayRows.firstIndex(where: { $0.id == pressed }) else {
                     rowClickTracker.cancel()
                     return
                 }
@@ -378,9 +433,185 @@ struct HistoryListTableView: NSViewRepresentable {
                     event: event,
                     releaseInsideRow: tableView.rect(ofRow: index).contains(point)
                 )
+            case .leftMouseDragged:
+                startDragIfNeeded(with: event, in: tableView)
             default:
                 break
             }
+        }
+
+        // MARK: - 拖拽
+
+        private func startDragIfNeeded(with event: NSEvent, in tableView: NSTableView) {
+            guard dragSession == nil,
+                  let pressedID = rowClickTracker.pressedRowID,
+                  rowClickTracker.exceedsClickSlop(event),
+                  let rowIndex = rows.firstIndex(where: { $0.id == pressedID }),
+                  rowIndex < pinnedRowCount
+            else { return }
+            rowClickTracker.cancel()
+            guard let listScrollView,
+                  tableView.window != nil,
+                  let dragImage = rowDragImage(row: rowIndex, in: tableView),
+                  beginDragPreview(sourceID: pressedID) else { return }
+
+            dragSelect(pressedID)
+            dragBegan(pressedID)
+
+            let pasteboardItem = NSPasteboardItem()
+            pasteboardItem.setString(pressedID.uuidString, forType: HistoryDragPasteboard.itemID)
+            let draggingItem = NSDraggingItem(pasteboardWriter: pasteboardItem)
+            draggingItem.setDraggingFrame(tableView.rect(ofRow: rowIndex), contents: dragImage)
+
+            let session = HistoryDragSession(itemID: pressedID)
+            session.onEnd = { [weak self] outcome in self?.finishDrag(outcome) }
+            let dropTarget = HistoryDropTargetView(
+                sourceID: pressedID,
+                tableView: tableView,
+                scrollView: listScrollView,
+                visibleIDs: { [weak self] in self?.displayRows.map(\.id) ?? [] },
+                pinnedRowCount: { [weak self] in self?.pinnedRowCount ?? 0 },
+                onPreviewMove: { [weak self] target in self?.previewMove(target) },
+                onDrop: { [weak self] in
+                    guard let self, self.commitDragPreview() else { return false }
+                    self.dragSession?.markDroppedLocally()
+                    return true
+                }
+            )
+            dropTargetView = dropTarget
+            dragSession = session
+            draggingRowID = pressedID
+            listScrollView.addSubview(dropTarget, positioned: .above, relativeTo: nil)
+            refreshRowContent(at: rowIndex, in: tableView)
+            tableView.beginDraggingSession(with: [draggingItem], event: event, source: session)
+        }
+
+        /// 开始一次拖拽预览；来源必须是可见置顶行。
+        func beginDragPreview(sourceID: UUID) -> Bool {
+            guard let preview = HistoryDragPreview(
+                rows: rows,
+                pinnedRowCount: pinnedRowCount,
+                sourceID: sourceID
+            ) else { return false }
+            dragPreview = preview
+            return true
+        }
+
+        /// 拖拽中按当前预览顺序即时让位：只移动源行，其余行随动画换位。
+        func previewMove(_ target: HistoryDropTarget) {
+            guard var preview = dragPreview,
+                  let move = preview.move(target) else { return }
+            dragPreview = preview
+            guard let tableView else { return }
+            animateRowMove(from: move.from, to: move.to, in: tableView)
+        }
+
+        /// 松手落库：预览有偏移才写库，落库锚点取预览里源行的相邻置顶行。
+        func commitDragPreview() -> Bool {
+            guard let preview = dragPreview else { return false }
+            guard let target = preview.commitTarget() else { return true }
+            guard movePinned(target.sourceID, target.anchorID, target.placement) else { return false }
+            // 库已按预览落定，规范行立即跟进，避免异步重载前列表回弹或二次拖拽读到旧序。
+            rows = preview.rows
+            dragPreview = nil
+            return true
+        }
+
+        private func animateRowMove(from oldIndex: Int, to newIndex: Int, in tableView: NSTableView) {
+            let count = displayRows.count
+            guard oldIndex != newIndex,
+                  oldIndex >= 0, newIndex >= 0,
+                  oldIndex < count, newIndex < count else {
+                tableView.reloadData()
+                return
+            }
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = PanelTiming.dragReorder
+                context.allowsImplicitAnimation = true
+                tableView.beginUpdates()
+                tableView.moveRow(at: oldIndex, to: newIndex)
+                tableView.endUpdates()
+            }
+            refreshRowRange(min(oldIndex, newIndex), max(oldIndex, newIndex), in: tableView)
+        }
+
+        private func refreshRowRange(_ lower: Int, _ upper: Int, in tableView: NSTableView) {
+            guard lower <= upper else { return }
+            let count = rowCount
+            for index in lower...upper where index >= 0 && index < count {
+                refreshRowContent(at: index, in: tableView)
+            }
+        }
+
+        private func rowDragImage(row: Int, in tableView: NSTableView) -> NSImage? {
+            let rect = tableView.rect(ofRow: row)
+            guard !rect.isEmpty,
+                  let rep = tableView.bitmapImageRepForCachingDisplay(in: rect) else { return nil }
+            tableView.cacheDisplay(in: rect, to: rep)
+            let image = NSImage(size: rect.size)
+            image.addRepresentation(rep)
+            return image
+        }
+
+        func finishDrag(_ outcome: HistoryDragEndOutcome) {
+            let draggedID = draggingRowID
+            dragSession = nil
+            draggingRowID = nil
+            dropTargetView?.tearDown()
+            dropTargetView?.removeFromSuperview()
+            dropTargetView = nil
+            guard let tableView else {
+                dragPreview = nil
+                dragEnded(outcome)
+                return
+            }
+            switch outcome {
+            case .reordered:
+                dragPreview = nil
+                if let draggedID, let index = rows.firstIndex(where: { $0.id == draggedID }) {
+                    refreshRowContent(at: index, in: tableView)
+                }
+            case .cancelled:
+                restoreDragPreview(in: tableView, draggedID: draggedID)
+            }
+            dragEnded(outcome)
+        }
+
+        /// 取消拖拽：源行动画移回原位并清掉预览覆盖；预览已被放弃时也要恢复源行。
+        private func restoreDragPreview(in tableView: NSTableView, draggedID: UUID?) {
+            guard var preview = dragPreview else {
+                if let draggedID, let index = rows.firstIndex(where: { $0.id == draggedID }) {
+                    refreshRowContent(at: index, in: tableView)
+                }
+                return
+            }
+            let hadChange = preview.hasOrderChange
+            let move = preview.restore()
+            let restoredIDs = preview.rows.map(\.id)
+            dragPreview = nil
+            if hadChange, let move, rows.map(\.id) == restoredIDs {
+                animateRowMove(from: move.from, to: move.to, in: tableView)
+            } else if hadChange {
+                selectionMirror.reset()
+                tableView.reloadData()
+                renderedSelection = RenderedSelection(id: selectedItemID, isActive: isSelectionActive)
+                renderedCopyFeedbackID = copiedItemID
+            } else if let index = rows.firstIndex(where: { $0.id == preview.sourceID }) {
+                refreshRowContent(at: index, in: tableView)
+            } else if let draggedID, let index = rows.firstIndex(where: { $0.id == draggedID }) {
+                refreshRowContent(at: index, in: tableView)
+            }
+        }
+
+        /// 视图拆除时只清理本地状态；面板收起已清掉拖拽状态。
+        func cancelDragForTeardown() {
+            dropTargetView?.tearDown()
+            dropTargetView?.removeFromSuperview()
+            dropTargetView = nil
+            dragSession?.onEnd = nil
+            dragSession = nil
+            draggingRowID = nil
+            dragPreview = nil
         }
     }
 }

@@ -48,6 +48,15 @@ final class HistoryListCoordinator {
         navigationState.requestScroll(toRow: id)
     }
 
+    /// 拖拽开始选中来源行，但不请求滚动，避免拖起瞬间列表跳动。
+    func selectForDrag(id: UUID) {
+        searchState.resignFocus()
+        moreActionsState.resignFocus()
+        filterState.resignFocus()
+        navigationState.selectedItemID = id
+        navigationState.isSelectionActive = true
+    }
+
     func activate(id: UUID, asPlainText: Bool) {
         searchState.resignFocus()
         moreActionsState.resignFocus()

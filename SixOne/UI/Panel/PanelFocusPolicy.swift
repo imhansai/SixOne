@@ -6,6 +6,8 @@
 /// 一次判定所需的现场事实。
 nonisolated struct PanelFocusSnapshot: Equatable {
     var isSharing = false
+    /// 正在拖拽行：拖到面板外或经过其他窗口时都不能收起面板。
+    var isDragging = false
     var hasAttachedSheet = false
     /// 用户正按着菜单栏状态项；开关由鼠标抬起负责，这一拍不能收。
     var isPressingStatusItem = false
@@ -26,6 +28,7 @@ nonisolated enum PanelFocusPolicy {
     /// 「点击面板外」或「失去 key」都不等于焦点真正离开；规则按序匹配，顺序即行为。
     static func shouldHide(_ snapshot: PanelFocusSnapshot) -> Bool {
         if snapshot.isSharing { return false }
+        if snapshot.isDragging { return false }
         if snapshot.hasAttachedSheet { return false }
         // popover 成为 key 不算焦点离开；应用真的切走时仍然收起。
         if snapshot.isFilterPopoverPresented, snapshot.isAppFrontmost { return false }

@@ -269,6 +269,11 @@ final class PanelItemActions {
         manager.swapPinnedOrder(id: id, with: store.rows[neighborIndex].id)
     }
 
+    @discardableResult
+    func movePinned(id: UUID, relativeTo anchorID: UUID, placement: PinnedPlacement) -> Bool {
+        manager.movePinned(id: id, relativeTo: anchorID, placement: placement)
+    }
+
     // MARK: - 删除 / 清空
 
     func requestDelete(id: UUID) {

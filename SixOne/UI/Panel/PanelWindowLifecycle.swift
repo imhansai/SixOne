@@ -22,6 +22,7 @@ final class PanelWindowLifecycle {
     private let navigationState: NavigationState
     private let noticeState: NoticeState
     private let shareState: ShareState
+    private let dragState: DragState
     private let quickPasteHintState: QuickPasteHintState
     private let cursor: PanelSelectionCursor
     private let sharing: PanelSharing
@@ -56,6 +57,7 @@ final class PanelWindowLifecycle {
         navigationState: NavigationState,
         noticeState: NoticeState,
         shareState: ShareState,
+        dragState: DragState,
         quickPasteHintState: QuickPasteHintState,
         cursor: PanelSelectionCursor,
         sharing: PanelSharing
@@ -72,12 +74,14 @@ final class PanelWindowLifecycle {
         self.navigationState = navigationState
         self.noticeState = noticeState
         self.shareState = shareState
+        self.dragState = dragState
         self.quickPasteHintState = quickPasteHintState
         self.cursor = cursor
         self.sharing = sharing
         self.focusGuard = PanelFocusGuard(
             panel: panel,
             shareState: shareState,
+            dragState: dragState,
             previewState: previewState,
             searchState: searchState,
             filterState: filterState
@@ -147,6 +151,7 @@ final class PanelWindowLifecycle {
     @discardableResult
     func hide(restoresPreviousApplication: Bool = true) -> Bool {
         guard panel.isVisible || panelState.isVisible else { return false }
+        dragState.clear()
         // 延后一拍结束挂着的 sheet：按钮点击可能已让它进入关闭动画，避免覆盖已选结果。
         if panel.attachedSheet != nil {
             DispatchQueue.main.async { [weak panel] in
@@ -286,6 +291,12 @@ final class PanelWindowLifecycle {
     func recheckFocusAfterFilterPopover() {
         guard panel.isVisible else { return }
         hideIfFocusLeft(restoresPreviousApplication: true)
+    }
+
+    /// 拖拽取消后补一次焦点判定：拖拽期间强制不收起，结束后按真实焦点收口。
+    func recheckFocusAfterDrag() {
+        guard panel.isVisible else { return }
+        hideIfFocusLeft(restoresPreviousApplication: false)
     }
 
     /// 焦点真的离开时才隐藏；延后一拍，等新 key 窗口落定，避免辅助面板抢焦点时误收。

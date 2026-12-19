@@ -27,6 +27,15 @@ struct PanelFocusPolicyTests {
         }))
     }
 
+    @Test("行拖拽进行中不收起，即使拖到面板外或应用失活")
+    func draggingKeepsPanel() {
+        #expect(!PanelFocusPolicy.shouldHide(snapshot {
+            $0.isDragging = true
+            $0.clickedOutside = true
+            $0.isAppFrontmost = false
+        }))
+    }
+
     @Test("面板挂着 sheet 不收起")
     func attachedSheetKeepsPanel() {
         #expect(!PanelFocusPolicy.shouldHide(snapshot {

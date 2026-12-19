@@ -337,6 +337,9 @@ struct RowMenuBuilderTests {
         var locatedItemID: UUID?
         var pinnedItemID: UUID?
         var pinMove: (id: UUID, direction: PinMoveDirection)?
+        var pinnedRelativeMove: (id: UUID, anchorID: UUID, placement: PinnedPlacement)?
+        var dragBeganID: UUID?
+        var dragOutcome: HistoryDragEndOutcome?
 
         func panelDidActivate(id: UUID, asPlainText: Bool) {}
         func panelDidPasteAsPlainText(id: UUID) {}
@@ -357,6 +360,20 @@ struct RowMenuBuilderTests {
 
         func panelDidRequestMovePinned(id: UUID, direction: PinMoveDirection) {
             pinMove = (id, direction)
+        }
+
+        @discardableResult
+        func panelDidRequestMovePinned(id: UUID, relativeTo anchorID: UUID, placement: PinnedPlacement) -> Bool {
+            pinnedRelativeMove = (id, anchorID, placement)
+            return true
+        }
+
+        func panelDidBeginItemDrag(id: UUID) {
+            dragBeganID = id
+        }
+
+        func panelDidEndItemDrag(outcome: HistoryDragEndOutcome) {
+            dragOutcome = outcome
         }
 
         func panelDidRequestAssignCollection(itemID: UUID, collectionID: UUID?) {

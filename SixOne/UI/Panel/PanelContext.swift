@@ -39,6 +39,13 @@ protocol ItemActionHandling: AnyObject {
     func panelDidRequestTogglePin(id: UUID)
     /// 在当前置顶区内上移或下移。
     func panelDidRequestMovePinned(id: UUID, direction: PinMoveDirection)
+    /// 把置顶条目移到锚点邻居前/后；返回是否真的移动。
+    @discardableResult
+    func panelDidRequestMovePinned(id: UUID, relativeTo anchorID: UUID, placement: PinnedPlacement) -> Bool
+    /// 行拖拽开始：期间面板不因失焦收起。
+    func panelDidBeginItemDrag(id: UUID)
+    /// 行拖拽结束：按落定方式收尾。
+    func panelDidEndItemDrag(outcome: HistoryDragEndOutcome)
     /// 新建分组并把当前条目移进去。
     func panelDidRequestNewCollection(assigningItemID: UUID)
     /// 搜索命中回到历史列表：清空搜索并定位该条目。
@@ -120,6 +127,7 @@ final class PanelContext {
     /// 按住 ⌘ 时显示快速粘贴编号。
     let quickPasteHintState = QuickPasteHintState()
     let shareState = ShareState()
+    let dragState = DragState()
     /// 列表滚动条形态：`HistoryListTableView` 发布、行视图读取。
     let scrollerLayout = ScrollerLayoutState()
     /// 搜索词到库查询链路：输入变化、Esc 清空与唤出对齐。

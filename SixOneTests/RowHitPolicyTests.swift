@@ -8,6 +8,13 @@ import Testing
 
 @Suite("行交互宿主的命中策略")
 struct RowHitPolicyTests {
+    @Test("超过点击容差才算拖动，等于容差仍算点击")
+    func exceedsClickSlopOnlyAfterThreshold() {
+        #expect(!RowHitPolicy.exceedsClickSlop(pointerTravel: 0))
+        #expect(!RowHitPolicy.exceedsClickSlop(pointerTravel: RowHitPolicy.clickPointerSlop))
+        #expect(RowHitPolicy.exceedsClickSlop(pointerTravel: RowHitPolicy.clickPointerSlop + 0.01))
+    }
+
     @Test("点击完成：仍指在行内算，指针没动也算")
     func completesClickWhenPointerHeldStill() {
         #expect(RowHitPolicy.completesClick(releaseInsideRow: true, pointerTravel: 0))

@@ -23,6 +23,7 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate, PanelActionHan
     private let copyState: CopyState
     private let noticeState: NoticeState
     private let shareState: ShareState
+    private let dragState: DragState
     private let quickPasteHintState: QuickPasteHintState
     private let searchSession: PanelSearchSession
 
@@ -44,6 +45,7 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate, PanelActionHan
         navigationState: navigationState,
         noticeState: noticeState,
         shareState: shareState,
+        dragState: dragState,
         quickPasteHintState: quickPasteHintState,
         cursor: cursor,
         sharing: sharing,
@@ -172,6 +174,7 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate, PanelActionHan
         self.copyState = context.copyState
         self.noticeState = context.noticeState
         self.shareState = context.shareState
+        self.dragState = context.dragState
         self.quickPasteHintState = context.quickPasteHintState
         self.searchSession = context.searchSession
         self.panel = PanelWindowFactory.makePanel()
@@ -271,6 +274,23 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate, PanelActionHan
 
     func panelDidRequestMovePinned(id: UUID, direction: PinMoveDirection) {
         itemActions.movePinned(id: id, direction: direction)
+    }
+
+    @discardableResult
+    func panelDidRequestMovePinned(id: UUID, relativeTo anchorID: UUID, placement: PinnedPlacement) -> Bool {
+        itemActions.movePinned(id: id, relativeTo: anchorID, placement: placement)
+    }
+
+    func panelDidBeginItemDrag(id: UUID) {
+        dragState.activeItemID = id
+    }
+
+    func panelDidEndItemDrag(outcome: HistoryDragEndOutcome) {
+        dragState.clear()
+        switch outcome {
+        case .reordered, .cancelled:
+            lifecycle.recheckFocusAfterDrag()
+        }
     }
 
     func panelDidRequestAssignCollection(itemID: UUID, collectionID: UUID?) {

@@ -190,6 +190,80 @@ struct ClipboardHistoryWriterTests {
         #expect(recorder.events.count == 1)
     }
 
+    @Test("移动置顶条目：按锚点前/后重排、归一化旧数据并广播")
+    func movePinnedReordersAroundAnchor() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let first = ClipboardItem(kind: .text, text: "A")
+        first.pinnedAt = Date(timeIntervalSince1970: 100)
+        let second = ClipboardItem(kind: .text, text: "B")
+        second.pinnedAt = Date(timeIntervalSince1970: 300)
+        let third = ClipboardItem(kind: .text, text: "C")
+        third.pinnedAt = Date(timeIntervalSince1970: 200)
+        let plain = ClipboardItem(kind: .text, text: "D")
+        [first, second, third, plain].forEach(context.insert)
+        try context.save()
+
+        let events = ClipboardHistoryEventBus()
+        let recorder = Recorder()
+        events.observe { [recorder] in recorder.events.append($0) }
+        let writer = ClipboardHistoryWriter(container: container, events: events)
+
+        // 同序旧数据先按置顶时间排成 B / C / A，再把 B 移到 C 后面。
+        #expect(writer.movePinned(id: second.id, relativeTo: third.id, placement: .after))
+        #expect(recorder.events == [.pinChanged(id: second.id)])
+        var orders = try context.fetch(FetchDescriptor<ClipboardItem>())
+            .filter { $0.pinnedAt != nil }
+            .reduce(into: [String: Int]()) { $0[$1.text ?? ""] = $1.pinOrder }
+        #expect(orders == ["A": 2, "B": 1, "C": 0])
+
+        // C 已在 B 前面，原位不动：返回成功但不广播。
+        #expect(writer.movePinned(id: third.id, relativeTo: second.id, placement: .before))
+        #expect(recorder.events.count == 1)
+
+        #expect(writer.movePinned(id: first.id, relativeTo: third.id, placement: .before))
+        orders = try context.fetch(FetchDescriptor<ClipboardItem>())
+            .filter { $0.pinnedAt != nil }
+            .reduce(into: [String: Int]()) { $0[$1.text ?? ""] = $1.pinOrder }
+        #expect(orders == ["A": 0, "B": 2, "C": 1])
+        #expect(recorder.events.last == .pinChanged(id: first.id))
+
+        #expect(!writer.movePinned(id: second.id, relativeTo: second.id, placement: .before))
+        #expect(!writer.movePinned(id: second.id, relativeTo: plain.id, placement: .after), "未置顶条目不能作为锚点")
+        #expect(!writer.movePinned(id: plain.id, relativeTo: second.id, placement: .after), "未置顶条目不能移动")
+        #expect(recorder.events.count == 2)
+    }
+
+    @Test("移动置顶条目：隐藏的置顶行保持相对顺序")
+    func movePinnedPreservesHiddenPinnedOrder() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let items = ["A", "X", "B", "C"].enumerated().map { index, title in
+            let item = ClipboardItem(kind: .text, text: title)
+            item.pinnedAt = Date(timeIntervalSince1970: TimeInterval(100 + index))
+            item.pinOrder = index
+            return item
+        }
+        items.forEach(context.insert)
+        try context.save()
+
+        let writer = ClipboardHistoryWriter(container: container, events: ClipboardHistoryEventBus())
+        // 可见置顶行只有 A / B / C；把 A 移到 B 后，隐藏的 X 仍排在 B 之前。
+        #expect(writer.movePinned(id: items[0].id, relativeTo: items[2].id, placement: .after))
+        let stored = try context.fetch(FetchDescriptor<ClipboardItem>())
+            .filter { $0.pinnedAt != nil }
+            .sorted { $0.pinOrder < $1.pinOrder }
+        #expect(stored.map(\.text) == ["X", "B", "A", "C"])
+        #expect(stored.map(\.pinOrder) == [0, 1, 2, 3])
+
+        // 把 C 移到最前，隐藏行顺序不变。
+        #expect(writer.movePinned(id: items[3].id, relativeTo: items[0].id, placement: .before))
+        let after = try context.fetch(FetchDescriptor<ClipboardItem>())
+            .filter { $0.pinnedAt != nil }
+            .sorted { $0.pinOrder < $1.pinOrder }
+        #expect(after.map(\.text) == ["X", "B", "C", "A"])
+    }
+
     @Test("置顶保存失败：回滚且不发事件")
     func rollsBackFailedPin() throws {
         let container = try makeContainer()
@@ -212,6 +286,37 @@ struct ClipboardHistoryWriterTests {
         #expect(item.pinnedAt == nil)
         #expect(recorder.failures == ["设置置顶"])
         #expect(recorder.events.isEmpty)
+    }
+
+    @Test("置顶移动保存失败：回滚且不发事件")
+    func rollsBackFailedPinnedMove() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let first = ClipboardItem(kind: .text, text: "A")
+        first.pinnedAt = Date(timeIntervalSince1970: 200)
+        let second = ClipboardItem(kind: .text, text: "B")
+        second.pinnedAt = Date(timeIntervalSince1970: 100)
+        [first, second].forEach(context.insert)
+        try context.save()
+
+        let events = ClipboardHistoryEventBus()
+        let recorder = Recorder()
+        events.observe { [recorder] in recorder.events.append($0) }
+        let writer = ClipboardHistoryWriter(
+            container: container,
+            events: events,
+            persist: { throw SaveFailure.simulated }
+        )
+        writer.onPersistenceFailure = { [recorder] in recorder.failures.append($0) }
+
+        #expect(!writer.movePinned(id: second.id, relativeTo: first.id, placement: .before))
+        #expect(recorder.failures == ["调整置顶顺序"])
+        #expect(recorder.events.isEmpty)
+        let stored = try ModelContext(container).fetch(FetchDescriptor<ClipboardItem>())
+            .filter { $0.pinnedAt != nil }
+            .sorted { ($0.pinnedAt ?? .distantPast) > ($1.pinnedAt ?? .distantPast) }
+        #expect(stored.map(\.text) == ["A", "B"])
+        #expect(stored.allSatisfy { $0.pinOrder == 0 })
     }
 
     @Test("bookmark 回写失败：只记日志，不上报保存失败")

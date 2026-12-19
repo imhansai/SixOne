@@ -131,6 +131,17 @@ final class ShareState {
     var isActive: Bool { stage != .idle }
 }
 
+/// 行拖拽进行期间面板不因失焦收起；会话结束清空。
+final class DragState {
+    var activeItemID: UUID?
+
+    var isActive: Bool { activeItemID != nil }
+
+    func clear() {
+        activeItemID = nil
+    }
+}
+
 /// 列表要滚到哪里。
 enum HistoryListScrollTarget: Equatable {
     /// 滚到某一行；用 id 而非行号，因为列表随时会被置顶、裁剪或换掉。

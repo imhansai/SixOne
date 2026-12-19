@@ -29,6 +29,8 @@ struct ListRowShell<Leading: View>: View {
     let listBottomPadding: CGFloat
     let shortcutNumber: Int?
     let isCopied: Bool
+    /// 拖拽中的源行只占住高度作为落位空槽，行内容与选中底色都不显示。
+    let isDragPlaceholder: Bool
     let title: String
     let titleTooltipDetail: String?
     let accessibilityDetail: String
@@ -51,6 +53,7 @@ struct ListRowShell<Leading: View>: View {
         listBottomPadding: CGFloat,
         shortcutNumber: Int?,
         isCopied: Bool,
+        isDragPlaceholder: Bool = false,
         title: String,
         titleTooltipDetail: String?,
         accessibilityDetail: String,
@@ -69,6 +72,7 @@ struct ListRowShell<Leading: View>: View {
         self.listBottomPadding = listBottomPadding
         self.shortcutNumber = shortcutNumber
         self.isCopied = isCopied
+        self.isDragPlaceholder = isDragPlaceholder
         self.title = title
         self.titleTooltipDetail = titleTooltipDetail
         self.accessibilityDetail = accessibilityDetail
@@ -98,6 +102,7 @@ struct ListRowShell<Leading: View>: View {
             trailingColumn
         }
         .frame(height: rowTotalHeight)
+        .opacity(isDragPlaceholder ? 0 : 1)
         .background(selectionBackground)
         // 鼠标交互交给共享宿主：抬起选中、双击激活、右键先选中再弹菜单。
         .overlay {
@@ -200,21 +205,23 @@ struct ListRowShell<Leading: View>: View {
 
     @ViewBuilder
     private var selectionBackground: some View {
-        Group {
-            if isActiveSelection {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(PanelSelectionAppearance.active)
-            } else if isSelected {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(PanelSelectionAppearance.inactive)
+        if !isDragPlaceholder {
+            Group {
+                if isActiveSelection {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(PanelSelectionAppearance.active)
+                } else if isSelected {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(PanelSelectionAppearance.inactive)
+                }
             }
+            .padding(.top, listTopPadding)
+            .padding(.bottom, listBottomPadding)
+            .padding(.leading, ClipboardLayout.rowHorizontalInset)
+            .padding(
+                .trailing,
+                ClipboardLayout.rowSelectionTrailingInset(usesOverlayScrollers: usesOverlayScrollers)
+            )
         }
-        .padding(.top, listTopPadding)
-        .padding(.bottom, listBottomPadding)
-        .padding(.leading, ClipboardLayout.rowHorizontalInset)
-        .padding(
-            .trailing,
-            ClipboardLayout.rowSelectionTrailingInset(usesOverlayScrollers: usesOverlayScrollers)
-        )
     }
 }

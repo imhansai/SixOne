@@ -10,6 +10,7 @@ import AppKit
 final class PanelFocusGuard {
     private let panel: ClipboardPanel
     private let shareState: ShareState
+    private let dragState: DragState
     private let previewState: PreviewState
     private let searchState: SearchState
     private let filterState: FilterState
@@ -20,12 +21,14 @@ final class PanelFocusGuard {
     init(
         panel: ClipboardPanel,
         shareState: ShareState,
+        dragState: DragState,
         previewState: PreviewState,
         searchState: SearchState,
         filterState: FilterState
     ) {
         self.panel = panel
         self.shareState = shareState
+        self.dragState = dragState
         self.previewState = previewState
         self.searchState = searchState
         self.filterState = filterState
@@ -80,6 +83,7 @@ final class PanelFocusGuard {
     private func focusSnapshot(clickedOutside: Bool) -> PanelFocusSnapshot {
         PanelFocusSnapshot(
             isSharing: shareState.isActive,
+            isDragging: dragState.isActive,
             hasAttachedSheet: panel.attachedSheet != nil,
             isPressingStatusItem: isPressingStatusItem,
             isAppFrontmost: isAppFrontmost,

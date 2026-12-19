@@ -9,6 +9,12 @@ import Foundation
 import SwiftData
 import os
 
+/// 置顶条目相对锚点的落位。
+enum PinnedPlacement {
+    case before
+    case after
+}
+
 final class ClipboardHistoryWriter {
     private let context: ModelContext
     /// 写盘动作；测试注入失败来验证回滚。
@@ -174,6 +180,32 @@ final class ClipboardHistoryWriter {
         }
         pinned[index].pinOrder = neighborIndex
         pinned[neighborIndex].pinOrder = index
+        guard save("调整置顶顺序") else { return false }
+        events.post(.pinChanged(id: id))
+        return true
+    }
+
+    /// 把置顶条目移到锚点邻居前/后，并归一化全部置顶顺序。
+    @discardableResult
+    func movePinned(id: UUID, relativeTo anchorID: UUID, placement: PinnedPlacement) -> Bool {
+        guard id != anchorID,
+              let pinned = fetchPinnedItems(),
+              let sourceIndex = pinned.firstIndex(where: { $0.id == id }),
+              let anchorIndex = pinned.firstIndex(where: { $0.id == anchorID })
+        else { return false }
+        var reordered = pinned
+        let source = reordered.remove(at: sourceIndex)
+        let insertIndex: Int
+        if placement == .before {
+            insertIndex = anchorIndex - (sourceIndex < anchorIndex ? 1 : 0)
+        } else {
+            insertIndex = anchorIndex + 1 - (sourceIndex < anchorIndex ? 1 : 0)
+        }
+        reordered.insert(source, at: insertIndex)
+        guard reordered.map(\.id) != pinned.map(\.id) else { return true }
+        for (order, item) in reordered.enumerated() {
+            item.pinOrder = order
+        }
         guard save("调整置顶顺序") else { return false }
         events.post(.pinChanged(id: id))
         return true

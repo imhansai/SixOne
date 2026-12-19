@@ -126,6 +126,16 @@ final class RowClickTracker {
         }
     }
 
+    /// 拖动位移是否已超过点击容差；按下状态不在时不成立。
+    func exceedsClickSlop(_ event: NSEvent) -> Bool {
+        guard let pressLocationInWindow else { return false }
+        let travel = hypot(
+            event.locationInWindow.x - pressLocationInWindow.x,
+            event.locationInWindow.y - pressLocationInWindow.y
+        )
+        return RowHitPolicy.exceedsClickSlop(pointerTravel: travel)
+    }
+
     /// 抬起：完成点击；位移按按下时位置算，宿主被重建也不影响。
     func end(event: NSEvent, releaseInsideRow: Bool) {
         guard let pressedRowID, let press = pressLocationInWindow else { return }
@@ -159,6 +169,10 @@ enum RowHitPolicy {
 
     static func completesClick(releaseInsideRow: Bool, pointerTravel: CGFloat) -> Bool {
         releaseInsideRow || pointerTravel <= clickPointerSlop
+    }
+
+    static func exceedsClickSlop(pointerTravel: CGFloat) -> Bool {
+        pointerTravel > clickPointerSlop
     }
 
     static func claims(type: NSEvent.EventType) -> Bool {

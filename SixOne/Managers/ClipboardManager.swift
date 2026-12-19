@@ -304,6 +304,12 @@ final class ClipboardManager {
         writer.swapPinnedOrder(id: id, with: neighborID)
     }
 
+    /// 把置顶条目移到锚点邻居前/后。
+    @discardableResult
+    func movePinned(id: UUID, relativeTo anchorID: UUID, placement: PinnedPlacement) -> Bool {
+        writer.movePinned(id: id, relativeTo: anchorID, placement: placement)
+    }
+
     /// 新建用户分组；名称归一化与重名校验在写入层完成。
     @discardableResult
     func createCollection(named name: String) -> Result<UUID, CollectionMutationFailure> {

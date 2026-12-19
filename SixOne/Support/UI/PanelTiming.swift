@@ -12,6 +12,8 @@ enum PanelTiming {
     static let colorCopiedNotice: TimeInterval = 1.4
     /// 组内文件位置浮层的停留时长。
     static let groupPositionHint: TimeInterval = 1.6
+    /// 置顶拖拽让位动画时长。
+    static let dragReorder: TimeInterval = 0.16
 }
 
 enum PanelAnimation {

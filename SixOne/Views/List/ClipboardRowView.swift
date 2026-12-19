@@ -18,6 +18,8 @@ struct ClipboardRowView: View {
     let isListActive: Bool
     /// 复制反馈由表格按行值传入，避免每行都观察全局反馈。
     var isCopied = false
+    /// 拖拽中作为占位空槽：保留行高，内容透明，只显示跟随指针的拖拽影像。
+    var isDragPlaceholder = false
     /// 首末行额外让出的列表留白，算在行内并随内容滚动。
     var listTopPadding: CGFloat = 0
     var listBottomPadding: CGFloat = 0
@@ -42,6 +44,7 @@ struct ClipboardRowView: View {
             listBottomPadding: listBottomPadding,
             shortcutNumber: shortcutNumber,
             isCopied: isCopied,
+            isDragPlaceholder: isDragPlaceholder,
             title: titleText,
             titleTooltipDetail: titleTooltipDetail,
             accessibilityDetail: accessibilityDetail,

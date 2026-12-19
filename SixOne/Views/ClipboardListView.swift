@@ -185,7 +185,18 @@ struct ClipboardListView: View {
             onScrollerLayoutChanged: { usesOverlayScrollers in
                 // 行尾内缩跟随实际滚动条形态；写入可观察状态以触发行重建。
                 context.scrollerLayout.usesOverlayScrollers = usesOverlayScrollers
-            }
+            },
+            pinnedRowCount: store.pinnedRowCount,
+            onDragSelect: { coordinator.selectForDrag(id: $0) },
+            onMovePinned: { sourceID, anchorID, placement in
+                context.itemActions?.panelDidRequestMovePinned(
+                    id: sourceID,
+                    relativeTo: anchorID,
+                    placement: placement
+                ) ?? false
+            },
+            onDragBegan: { context.itemActions?.panelDidBeginItemDrag(id: $0) },
+            onDragEnded: { context.itemActions?.panelDidEndItemDrag(outcome: $0) }
         )
     }
 
