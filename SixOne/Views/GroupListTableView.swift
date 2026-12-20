@@ -30,6 +30,12 @@ struct GroupListTableView: NSViewRepresentable {
     let onPreview: (Int) -> Void
     let onCommand: (GroupFileCommand, Int) -> Void
     let onShare: (Int, NSView) -> Void
+    var onDragBegan: () -> Void = {}
+    var onDragEnded: (HistoryDragEndOutcome) -> Void = { _ in }
+    var onDragContent: (GroupFileEntry) -> ClipboardPasteContent? = { entry in
+        guard let url = entry.url else { return nil }
+        return ClipboardPasteContent(payload: .fileURLs([url]))
+    }
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -83,6 +89,7 @@ struct GroupListTableView: NSViewRepresentable {
     }
 
     static func dismantleNSView(_ nsView: NSScrollView, coordinator: Coordinator) {
+        coordinator.cancelDragForTeardown()
         coordinator.removeObservers()
     }
 
@@ -102,6 +109,11 @@ struct GroupListTableView: NSViewRepresentable {
         private let rowStates = GroupRowStateStore()
         private var onSelect: ((Int?) -> Void)?
         private var onCommand: ((GroupFileCommand, Int) -> Void)?
+        private var dragBegan: () -> Void = {}
+        private var dragEnded: (HistoryDragEndOutcome) -> Void = { _ in }
+        private var dragContent: (GroupFileEntry) -> ClipboardPasteContent? = { _ in nil }
+        private var dragSession: HistoryDragSession?
+        private var draggingRowID: UUID?
 
         /// 语言变化需重建行内文案。
         private var reloadedLocale: Locale?
@@ -151,6 +163,9 @@ struct GroupListTableView: NSViewRepresentable {
             onSelect = parent.onSelect
             onCommand = parent.onCommand
             onVisibleRowRangeChanged = parent.onVisibleRowRangeChanged
+            dragBegan = parent.onDragBegan
+            dragEnded = parent.onDragEnded
+            dragContent = parent.onDragContent
 
             let tracker = rowClickTracker
             // 点击落点由列表收口：抬起可能落在别的行上，闭包不能跟着行走。
@@ -168,6 +183,7 @@ struct GroupListTableView: NSViewRepresentable {
             let quickPasteRange = parent.quickPasteRange
             let rowStates = rowStates
             makeRow = { [
+                weak self,
                 context = parent.context,
                 locale = parent.locale,
                 displayScale = parent.displayScale
@@ -184,6 +200,7 @@ struct GroupListTableView: NSViewRepresentable {
                         sourceAppBundleIdentifier: parent.sourceAppBundleIdentifier,
                         thumbnailCache: parent.thumbnailCache,
                         displayScale: displayScale,
+                        isDragPlaceholder: self?.draggingRowID == file.rowID,
                         listTopPadding: topPadding,
                         listBottomPadding: bottomPadding,
                         onSelect: parent.onSelect,
@@ -326,9 +343,74 @@ struct GroupListTableView: NSViewRepresentable {
                     event: event,
                     releaseInsideRow: tableView.rect(ofRow: position).contains(point)
                 )
+            case .leftMouseDragged:
+                startDragIfNeeded(with: event, in: tableView)
             default:
                 break
             }
+        }
+
+        // MARK: - 拖拽
+
+        private func startDragIfNeeded(with event: NSEvent, in tableView: NSTableView) {
+            guard dragSession == nil,
+                  let pressed = rowClickTracker.pressedRowID,
+                  rowClickTracker.exceedsClickSlop(event),
+                  let position = files.firstIndex(where: { $0.rowID == pressed })
+            else { return }
+            rowClickTracker.cancel()
+            blankPressLocation = nil
+            let file = files[position]
+            let content = dragContent(file)
+            guard canStartDrag(rowIndex: position, content: content) else {
+                content?.stopAccess()
+                return
+            }
+            guard tableView.window != nil,
+                  let dragImage = HistoryDragItemFactory.rowImage(row: position, in: tableView)
+            else {
+                content?.stopAccess()
+                return
+            }
+
+            onSelect?(file.index)
+            dragBegan()
+            let rowRect = tableView.rect(ofRow: position)
+            let writers = HistoryDragPasteboardBuilder.writers(itemID: file.rowID, content: content)
+            let draggingItems = HistoryDragItemFactory.items(
+                writers: writers,
+                rowRect: rowRect,
+                rowImage: dragImage
+            )
+            let session = HistoryDragSession(itemID: file.rowID, content: content)
+            session.onEnd = { [weak self] outcome in self?.finishDrag(outcome) }
+            dragSession = session
+            draggingRowID = file.rowID
+            refreshRowContent(at: position, in: tableView)
+            tableView.beginDraggingSession(with: draggingItems, event: event, source: session)
+        }
+
+        /// 文件组行只有解析到可读文件时才允许拖出。
+        func canStartDrag(rowIndex: Int, content: ClipboardPasteContent?) -> Bool {
+            files.indices.contains(rowIndex) && content?.hasExternalContent == true
+        }
+
+        func finishDrag(_ outcome: HistoryDragEndOutcome) {
+            let draggedID = draggingRowID
+            dragSession = nil
+            draggingRowID = nil
+            if let draggedID,
+               let position = files.firstIndex(where: { $0.rowID == draggedID }),
+               let tableView {
+                refreshRowContent(at: position, in: tableView)
+            }
+            dragEnded(outcome)
+        }
+
+        func cancelDragForTeardown() {
+            dragSession?.cancelWithoutCallback()
+            dragSession = nil
+            draggingRowID = nil
         }
 
         private func isBlankArea(_ event: NSEvent, in tableView: NSTableView) -> Bool {

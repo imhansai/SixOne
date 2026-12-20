@@ -14,6 +14,7 @@ final class ClipboardManager {
     private let writer: ClipboardHistoryWriter
     private let fileAccess: ClipboardFileAccess
     private let pasteboardWriter: ClipboardPasteboardWriter
+    private let pasteContentBuilder: ClipboardPasteContentBuilder
     private let thumbnails: ClipboardThumbnailScheduler
     private let capturePipeline: ClipboardCapturePipeline
     private let imageLoader: ClipboardImageLoader
@@ -56,6 +57,10 @@ final class ClipboardManager {
             writer: writer,
             fileAccess: fileAccess
         )
+        let pasteContentBuilder = ClipboardPasteContentBuilder(
+            writer: writer,
+            fileAccess: fileAccess
+        )
         let thumbnails = ClipboardThumbnailScheduler(
             writer: writer,
             events: events,
@@ -80,6 +85,7 @@ final class ClipboardManager {
         self.writer = writer
         self.fileAccess = fileAccess
         self.pasteboardWriter = pasteboardWriter
+        self.pasteContentBuilder = pasteContentBuilder
         self.thumbnails = thumbnails
         self.capturePipeline = capturePipeline
         self.imageLoader = ClipboardImageLoader(container: container)
@@ -275,6 +281,30 @@ final class ClipboardManager {
 
     func copyPlainText(_ text: String) {
         pasteboardWriter.copyPlainText(text)
+    }
+
+    /// 行拖拽负载：不写回剪贴板也不触达；调用方负责在会话结束时释放文件作用域。
+    func dragContent(id: UUID) -> ClipboardPasteContent? {
+        guard let full = writer.fetchFullItem(id: id) else { return nil }
+        return pasteContentBuilder.content(for: full)
+    }
+
+    /// 组内单文件拖拽负载：只解析该文件并持有作用域。
+    func dragContent(id: UUID, fileAt index: Int) -> ClipboardPasteContent? {
+        guard let full = writer.fetchFullItem(id: id),
+              let scoped = fileAccess.startScopedShareURL(for: full, fileAt: index)
+        else { return nil }
+        return ClipboardPasteContent(
+            payload: .fileURLs([scoped.url]),
+            scopedURLs: [scoped]
+        )
+    }
+
+    /// 拖出到外部应用成功：按一次使用触达，不写回剪贴板，也不算外部新复制。
+    @discardableResult
+    func recordExternalUse(id: UUID) -> Bool {
+        guard let item = writer.fetchFullItem(id: id) else { return false }
+        return writer.recordTouch(item)
     }
 
     func update(_ item: ClipboardItem) {

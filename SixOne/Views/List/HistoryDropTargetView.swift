@@ -42,7 +42,7 @@ final class HistoryDropTargetView: NSView {
         self.onDrop = onDrop
         super.init(frame: scrollView.bounds)
         autoresizingMask = [.width, .height]
-        registerForDraggedTypes([HistoryDragPasteboard.itemID])
+        registerForDraggedTypes(HistoryDragPasteboard.draggedTypes)
     }
 
     @available(*, unavailable)
@@ -92,8 +92,11 @@ final class HistoryDropTargetView: NSView {
     }
 
     private func update(with sender: NSDraggingInfo) -> Bool {
-        guard sender.draggingPasteboard.string(forType: HistoryDragPasteboard.itemID)
-                == sourceID.uuidString,
+        guard HistoryDragSourceMatcher.matches(
+                sourceID: sourceID,
+                draggingSource: sender.draggingSource,
+                pasteboard: sender.draggingPasteboard
+              ),
               let tableView else {
             isDropAllowed = false
             lastPointerInOverlay = nil

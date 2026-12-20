@@ -10,7 +10,8 @@ macOS 菜单栏剪贴板历史工具。按 `⌃⌘V`（默认）唤出浮层面�
 - 预览：文本（富文本、就地编辑、`⌘F` 查找）、图片（缩放 / 平移）、文件（图片 / 视频 / 网页 / PDF / 文本 / Quick Look）、多文件列表（组内按名称 / 路径筛选）、链接、颜色。文件与磁盘图片预览底部显示来源路径，可拖选片段或一键拷贝完整路径。
 - 用户分组：在「更多操作 → 分组」里新建、按组重命名 / 删除；分组顺序按创建顺序，拖拽排序已移除。筛选弹层的分组区可选择多个分组；行右键菜单仍可把条目移到分组，或新建分组并直接移入。全部视图里，已分组条目的副标题会带一个很轻的分组名标记；移入成功且行仍留在当前视图时给短暂提示。分组筛选跨收起 / 唤出保留；若收起期间有新复制，唤出时自动清除全部筛选。删除分组后条目回到未分组。
 - 条目动作：复制回剪贴板、粘贴进上一个应用（合成 `⌘V`）、分享、用默认应用打开 / 在访达中显示、移动到分组、置顶 / 取消置顶、删除、纯文本拷贝 / 粘贴（`⇧⌘C` / `⇧⌘V`）。上一个应用已退出或未回到前台时，只提示音并把内容留在剪贴板，不会粘进当前前台应用。
-- 置顶：行右键菜单可置顶或取消置顶。置顶条目始终排在列表最前，新置顶排在最前，副标题带小图钉标记；置顶区内可在行右键菜单选「上移 / 下移」、用 `⌥↑` / `⌥↓` 调整顺序，或按住置顶行直接拖拽排序：拖动时源行只留空槽，其余置顶行随指针位置实时动画让位，松手按当前预览落位（筛选 / 搜索态按当前可见的置顶行移动；原位、未置顶区与面板外不接受放置，取消后源行动画回到原位；拖拽期间面板不收起）。搜索与四维筛选同样作用于置顶条目；复制命中置顶条目只刷新内容与时间，不改变置顶顺序。置顶不参与保留期与存储上限裁剪，清空历史时保留。
+- 置顶：行右键菜单可置顶或取消置顶。置顶条目始终排在列表最前，新置顶排在最前，副标题带小图钉标记；置顶区内可在行右键菜单选「上移 / 下移」、用 `⌥↑` / `⌥↓` 调整顺序，或按住置顶行直接拖拽排序：拖动时源行只留空槽，其余置顶行随指针位置实时动画让位，松手按当前预览落位（筛选 / 搜索态按当前可见的置顶行移动；原位与未置顶区不接受放置，取消后源行动画回到原位；拖拽期间面板不收起）。搜索与四维筛选同样作用于置顶条目；复制命中置顶条目只刷新内容与时间，不改变置顶顺序。置顶不参与保留期与存储上限裁剪，清空历史时保留。
+- 拖拽导出：任意历史行与多文件组预览里的文件行都可拖出到其他应用（文本含 RTF、图片、链接、颜色与文件沿用复制写回的粘贴板格式；文件组一项一个 URL，拖拽期间保持安全作用域；历史列表里的多文件组条目一次拖出整组，组预览里可按单个文件拖出）。拖出门外成功后该条目按一次使用触达并收起面板，不额外写回剪贴板、不抢回目标应用焦点；取消或拖回未置顶区不计使用。内容不可用（图片缺数据、文件都解析不到）时置顶行仍可只带内部类型排序，未置顶行不起拖。
 - 设置：忽略应用、保留时长、存储上限、全局快捷键、开机自启、清空历史。语言跟随 macOS 的「按 App 语言」设置（系统设置 → 通用 → 语言与地区 → 应用程序），修改后重新打开 SixOne 生效。
 
 ## 截图
@@ -128,7 +129,7 @@ open build/Build/Products/Debug/SixOne.app
 | 加一个设置项 | 在 `Preferences` 加类型化访问器，再改 `SettingsStore` 与对应面板（`Views/Settings/*SettingsView.swift`） |
 | 改全局快捷键（注册 / 按键事件） | `HotKeyManager` + `HotKeyRegistering`（注册，会失败）/ `HotKeyEventMonitoring`（按键分发）+ `HotKeyManagerTests` |
 | 加 / 改一个模型字段 | 从当前版本的 `Persistence/Schema/SixOneSchemaV8.swift` 复制出新的 `SixOneSchemaV<N>`（不改已冻结版本），在 `SixOneMigrationPlan` 加 `MigrationStage`，再把 `ClipboardItem` 类型别名指向新版本。测试：`SchemaMigrationTests` / `SchemaIndexTests` |
-| 改置顶 / 列表顶部区段 | `ClipboardItem.pinnedAt` / `pinOrder` + `ClipboardHistoryPredicate`（`PinnedScope`）、`ClipboardHistoryRepository.window`（置顶段 + 未置顶窗口）、`HistoryListStore.pinnedRowCount`（插入 / 触达 / 删除补位的边界）、`HistoryMaintenance`（裁剪与清空豁免）、`ClipboardHistoryWriter.swapPinnedOrder` / `movePinned`、`ItemCommand.pin` / `.movePinUp` / `.movePinDown` + `RowMenuBuilder` / `ClipboardRowView` / `PanelKeyRouter` / `PanelItemActions`、`HistoryDropPolicy` / `HistoryDragPreview` / `HistoryDragSession` / `HistoryDropTargetView` / `PanelFocusPolicy.isDragging`。测试：`ClipboardHistoryRepositoryTests` / `HistoryListRefreshTests` / `HistoryRetentionTests` / `StorageBudgetTests` / `RowMenuBuilderTests` / `ItemCommandTests` / `PanelKeyRouterTests` / `SchemaMigrationTests` / `HistoryDropPolicyTests` / `HistoryDragPreviewTests` / `HistoryDragTests` / `HistoryListPreviewMoveTests` |
+| 改置顶 / 列表顶部区段 | `ClipboardItem.pinnedAt` / `pinOrder` + `ClipboardHistoryPredicate`（`PinnedScope`）、`ClipboardHistoryRepository.window`（置顶段 + 未置顶窗口）、`HistoryListStore.pinnedRowCount`（插入 / 触达 / 删除补位的边界）、`HistoryMaintenance`（裁剪与清空豁免）、`ClipboardHistoryWriter.swapPinnedOrder` / `movePinned`、`ItemCommand.pin` / `.movePinUp` / `.movePinDown` + `RowMenuBuilder` / `ClipboardRowView` / `PanelKeyRouter` / `PanelItemActions`、`HistoryDropPolicy` / `HistoryDragPreview` / `HistoryDragSession` / `HistoryDragPasteboardBuilder` / `HistoryDragSourceMatcher` / `HistoryDropTargetView` / `ClipboardPasteContentBuilder` / `PanelDragEndEffects` / `PanelFocusPolicy.isDragging`。测试：`ClipboardHistoryRepositoryTests` / `HistoryListRefreshTests` / `HistoryRetentionTests` / `StorageBudgetTests` / `RowMenuBuilderTests` / `ItemCommandTests` / `PanelKeyRouterTests` / `SchemaMigrationTests` / `HistoryDropPolicyTests` / `HistoryDragPreviewTests` / `HistoryDragTests` / `HistoryListPreviewMoveTests` / `ClipboardPasteContentTests` |
 | 动取数路径 | 先分清「要整条」还是「只要身份 / 路径」：`ClipboardManager.fetchFullItem` / `fetchLightItem`；列表取窗走后台 actor 上的 `ClipboardHistoryRepository.latest` |
 | 改库文件位置或「打不开就改名备份、再建新库」的兜底 | `AppModelContainer` + `历史库位置与兜底` 用例。库必须保留自己的文件名，兜底只允许动 `SixOne.store` 及其外部存储目录 `.SixOne_SUPPORT` |
 | 改「事后怎么找回文件」（移动 / 改名 / 重启后） | `SecurityScopedFileAccess`：bookmark 优先、原始路径兜底，一次复制最多固化 100 个 bookmark；解析到过期 bookmark 时重取并回写。用例：`ItemOpenabilityTests` / `PreviewLauncherTests` / `FileGroupPreviewModelTests` / `BookmarkRefreshTests` |
@@ -141,7 +142,7 @@ open build/Build/Products/Debug/SixOne.app
 | 改列表选中移动 / 预览跟随 | `PanelSelectionCursor`（切预览失败要回滚）+ `PanelSelectionCursorTests` |
 | 改列表会话协调（选中 / 预览关闭 / 揭示 / 复制反馈） | `HistoryListCoordinator` + `HistoryListCoordinatorTests` |
 | 动列表容器 / 滚动 / 可见区 | `ListTableCoordinator` / `ListTableScaffold`；共用积木在 `ListRowPrimitives` / `HistoryListScrollGeometry` / `ListRowShell`；拖拽落点层与边缘自动滚动在 `HistoryDropTargetView`。测试：`ClipboardVisibleRangeTests` / `HistoryListScrollTests` 等 |
-| 改文件组预览（条目 / 行 / 菜单） | `FileGroupEntry`、`FileGroupRowView`、`FileGroupMenuBuilder`、`FileGroupPreview`。测试：`FileGroupMenuBuilderTests` / `GroupPreviewNavigationTests` |
+| 改文件组预览（条目 / 行 / 菜单 / 拖出） | `FileGroupEntry`、`FileGroupRowView`、`FileGroupMenuBuilder`、`FileGroupPreview`、`GroupListTableView`（拖拽源）。测试：`FileGroupMenuBuilderTests` / `GroupPreviewNavigationTests` / `GroupFileDragTests` |
 | 动分享 | `PanelSharing`；面板侧只交入锚点与「收起面板」 |
 | 改装配（谁接谁） | `AppComposition` / `PanelAssembly` + `AppCompositionTests` |
 | 加一条本地化文案 | 代码里用 `Localizer.string(...)` / `LocalizedStringKey`，词条进 `Localizable.xcstrings`（英文为源语言，补 `zh-Hans`） |
@@ -151,7 +152,7 @@ open build/Build/Products/Debug/SixOne.app
 
 ## 测试
 
-单测目标 `SixOneTests`，用 [swift-testing](https://github.com/apple/swift-testing) 编写；命令见 **快速开始**。约 906 项用例、138 个 suite，14 秒左右跑完。测试宿主与真实应用同进程（`TEST_HOST` = `SixOne.app`），`AppDelegate.isRunningUnitTests` 会切到内存库并跳过监控、快捷键与状态栏；`TestHostTests` 是哨兵。
+单测目标 `SixOneTests`，用 [swift-testing](https://github.com/apple/swift-testing) 编写；命令见 **快速开始**。约 923 项用例、140 个 suite，14 秒左右跑完。测试宿主与真实应用同进程（`TEST_HOST` = `SixOne.app`），`AppDelegate.isRunningUnitTests` 会切到内存库并跳过监控、快捷键与状态栏；`TestHostTests` 是哨兵。
 
 系统资源一律用 `SixOneTests/Support/` 下的替身：`FakePasteboard`、`InMemorySettingsStorage`、`FakeHotKeyEventMonitor`、`FakeHistoryRepository`、`OffscreenHost` / `TestPanel`、`TemporaryFiles`、`Wait`。性能基准（`HistoryBenchmarkTests` / `MigrationBenchmarkTests`）只有在仓库根存在 `.benchmark-history` 或 `/tmp/sixone-benchmark` 时才跑，跑完请删掉开关文件。
 

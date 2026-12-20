@@ -6,6 +6,30 @@
 import AppKit
 import SwiftUI
 
+/// 拖拽落定后的副作用计划。
+nonisolated struct PanelDragEndEffects: Equatable {
+    let recordsExternalUse: Bool
+    let hidesPanel: Bool
+    let rechecksFocus: Bool
+
+    static func forOutcome(_ outcome: HistoryDragEndOutcome) -> PanelDragEndEffects {
+        switch outcome {
+        case .reordered, .cancelled:
+            return PanelDragEndEffects(
+                recordsExternalUse: false,
+                hidesPanel: false,
+                rechecksFocus: true
+            )
+        case .droppedExternally:
+            return PanelDragEndEffects(
+                recordsExternalUse: true,
+                hidesPanel: true,
+                rechecksFocus: false
+            )
+        }
+    }
+}
+
 /// 剪贴板面板控制：面板级动作、菜单命令与键盘 action。
 final class ClipboardPanelController: NSObject, NSWindowDelegate, PanelActionHandler, PanelKeyHandling, NSMenuItemValidation {
     private let panel: ClipboardPanel
@@ -286,9 +310,16 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate, PanelActionHan
     }
 
     func panelDidEndItemDrag(outcome: HistoryDragEndOutcome) {
+        let draggedID = dragState.activeItemID
         dragState.clear()
-        switch outcome {
-        case .reordered, .cancelled:
+        let effects = PanelDragEndEffects.forOutcome(outcome)
+        if effects.recordsExternalUse, let draggedID {
+            manager.recordExternalUse(id: draggedID)
+        }
+        if effects.hidesPanel {
+            lifecycle.hide(restoresPreviousApplication: false)
+        }
+        if effects.rechecksFocus {
             lifecycle.recheckFocusAfterDrag()
         }
     }

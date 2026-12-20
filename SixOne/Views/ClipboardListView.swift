@@ -196,7 +196,8 @@ struct ClipboardListView: View {
                 ) ?? false
             },
             onDragBegan: { context.itemActions?.panelDidBeginItemDrag(id: $0) },
-            onDragEnded: { context.itemActions?.panelDidEndItemDrag(outcome: $0) }
+            onDragEnded: { context.itemActions?.panelDidEndItemDrag(outcome: $0) },
+            onDragContent: { context.manager.dragContent(id: $0) }
         )
     }
 

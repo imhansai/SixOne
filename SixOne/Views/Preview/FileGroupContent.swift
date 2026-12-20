@@ -42,7 +42,12 @@ struct FileGroupContent: View {
                 onSelect: coordinator.select,
                 onPreview: coordinator.preview,
                 onCommand: coordinator.handle,
-                onShare: coordinator.share
+                onShare: coordinator.share,
+                onDragBegan: { context.itemActions?.panelDidBeginItemDrag(id: item.id) },
+                onDragEnded: { context.itemActions?.panelDidEndItemDrag(outcome: $0) },
+                onDragContent: { entry in
+                    context.manager.dragContent(id: item.id, fileAt: entry.index)
+                }
             )
             .opacity(viewingIndex == nil ? 1 : 0)
             .allowsHitTesting(viewingIndex == nil)

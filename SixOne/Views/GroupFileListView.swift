@@ -25,6 +25,12 @@ struct GroupFileListView: View {
     let onPreview: (Int) -> Void
     let onCommand: (GroupFileCommand, Int) -> Void
     let onShare: (Int, NSView) -> Void
+    var onDragBegan: () -> Void = {}
+    var onDragEnded: (HistoryDragEndOutcome) -> Void = { _ in }
+    var onDragContent: (GroupFileEntry) -> ClipboardPasteContent? = { entry in
+        guard let url = entry.url else { return nil }
+        return ClipboardPasteContent(payload: .fileURLs([url]))
+    }
 
     @Environment(\.locale) private var locale
     @Environment(\.displayScale) private var displayScale
@@ -48,7 +54,10 @@ struct GroupFileListView: View {
                 onSelect: onSelect,
                 onPreview: onPreview,
                 onCommand: onCommand,
-                onShare: onShare
+                onShare: onShare,
+                onDragBegan: onDragBegan,
+                onDragEnded: onDragEnded,
+                onDragContent: onDragContent
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 

@@ -95,6 +95,8 @@ struct FileGroupRow: View {
     let sourceAppBundleIdentifier: String?
     let thumbnailCache: FileGroupThumbnailCache
     let displayScale: CGFloat
+    /// 拖拽中的源行只占高度，内容透明。
+    var isDragPlaceholder = false
     var listTopPadding: CGFloat = 0
     var listBottomPadding: CGFloat = 0
     let onSelect: (Int) -> Void
@@ -118,6 +120,7 @@ struct FileGroupRow: View {
             listBottomPadding: listBottomPadding,
             shortcutNumber: shortcutNumber,
             isCopied: state.isCopied,
+            isDragPlaceholder: isDragPlaceholder,
             title: name,
             titleTooltipDetail: titleTooltipDetail,
             accessibilityDetail: accessibilityDetail,

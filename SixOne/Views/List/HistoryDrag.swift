@@ -1,32 +1,48 @@
 //
 //  HistoryDrag.swift
 //  SixOne
-//  历史列表拖拽会话：内部拖拽类型与一次拖拽的生命周期收口。
+//  历史列表拖拽：内部类型、负载转换、拖拽项装配与会话收口。
 //
 
 import AppKit
 
-/// 应用内拖拽的私有类型；值是来源条目的 UUID 字符串。
+/// 应用内拖拽类型，值为来源条目 UUID。
 nonisolated enum HistoryDragPasteboard {
     static let itemID = NSPasteboard.PasteboardType("com.sixone.history-item")
+
+    /// 落点层注册的全部类型；文件 URL 拖拽项不带内部类型。
+    static let draggedTypes: [NSPasteboard.PasteboardType] = [
+        itemID,
+        .fileURL,
+        .string,
+        .URL,
+        .rtf,
+        .png,
+        .tiff,
+        PasteboardFormat.icnsPasteboardType,
+        .color,
+    ]
 }
 
 /// 一次拖拽的落定方式。
 enum HistoryDragEndOutcome: Equatable {
     case reordered
+    case droppedExternally
     case cancelled
 }
 
-/// 拖拽源：持有一次会话的落点标记，在系统回调结束时交还结果。
+/// 拖拽源：持有落点标记与文件作用域，结束时回调结果。
 @MainActor
 final class HistoryDragSession: NSObject, NSDraggingSource {
     let itemID: UUID
+    private let content: ClipboardPasteContent?
     private(set) var didDropLocally = false
     var onEnd: ((HistoryDragEndOutcome) -> Void)?
     private var hasEnded = false
 
-    init(itemID: UUID) {
+    init(itemID: UUID, content: ClipboardPasteContent? = nil) {
         self.itemID = itemID
+        self.content = content
     }
 
     func markDroppedLocally() {
@@ -45,15 +61,132 @@ final class HistoryDragSession: NSObject, NSDraggingSource {
         endedAt screenPoint: NSPoint,
         operation: NSDragOperation
     ) {
-        finish()
+        finish(operation: operation)
     }
 
-    /// 会话结束只收口一次；落点分类以应用内落点标记为准。
-    func finish() {
+    /// 结束只收口一次；应用内落点优先，其次看系统 operation。
+    func finish(operation: NSDragOperation = []) {
         guard !hasEnded else { return }
         hasEnded = true
-        let outcome: HistoryDragEndOutcome = didDropLocally ? .reordered : .cancelled
+        content?.stopAccess()
+        let outcome: HistoryDragEndOutcome
+        if didDropLocally {
+            outcome = .reordered
+        } else if !operation.isEmpty {
+            outcome = .droppedExternally
+        } else {
+            outcome = .cancelled
+        }
         onEnd?(outcome)
         onEnd = nil
+    }
+
+    /// 拆除收口：只释放作用域，不触发回调。
+    func cancelWithoutCallback() {
+        guard !hasEnded else { return }
+        hasEnded = true
+        content?.stopAccess()
+        onEnd = nil
+    }
+}
+
+/// 应用内落点识别来源：优先拖拽会话，其次内部类型。
+@MainActor
+enum HistoryDragSourceMatcher {
+    static func matches(
+        sourceID: UUID,
+        draggingSource: Any?,
+        pasteboard: NSPasteboard
+    ) -> Bool {
+        if let session = draggingSource as? HistoryDragSession, session.itemID == sourceID {
+            return true
+        }
+        return pasteboard.string(forType: HistoryDragPasteboard.itemID) == sourceID.uuidString
+    }
+}
+
+/// 把粘贴板载荷转成拖拽项；文件组一项一个原始 NSURL。
+@MainActor
+enum HistoryDragPasteboardBuilder {
+    static func writers(
+        itemID: UUID,
+        content: ClipboardPasteContent?
+    ) -> [any NSPasteboardWriting] {
+        guard let content, content.hasExternalContent else {
+            return [internalItem(itemID: itemID)]
+        }
+        switch content.payload {
+        case .clear:
+            return [internalItem(itemID: itemID)]
+        case let .text(text, rtf):
+            let item = internalItem(itemID: itemID)
+            if let rtf {
+                item.setData(rtf, forType: .rtf)
+            }
+            item.setString(text, forType: .string)
+            return [item]
+        case let .image(data, type):
+            let item = internalItem(itemID: itemID)
+            item.setData(data, forType: type)
+            return [item]
+        case let .url(urlString):
+            let item = internalItem(itemID: itemID)
+            item.setString(urlString, forType: .URL)
+            item.setString(urlString, forType: .string)
+            return [item]
+        case let .color(text, archive):
+            let item = internalItem(itemID: itemID)
+            item.setPropertyList(archive, forType: .color)
+            if let text {
+                item.setString(text, forType: .string)
+            }
+            return [item]
+        case let .fileURLs(urls):
+            guard !urls.isEmpty else {
+                return [internalItem(itemID: itemID)]
+            }
+            // 原始 NSURL 才带文件沙盒扩展；内部排序靠拖拽会话识别。
+            return urls.map { $0 as NSURL }
+        }
+    }
+
+    private static func internalItem(itemID: UUID) -> NSPasteboardItem {
+        let item = NSPasteboardItem()
+        item.setString(itemID.uuidString, forType: HistoryDragPasteboard.itemID)
+        return item
+    }
+}
+
+/// 拖拽图像与拖拽项装配。
+@MainActor
+enum HistoryDragItemFactory {
+    static func rowImage(row: Int, in tableView: NSTableView) -> NSImage? {
+        let rect = tableView.rect(ofRow: row)
+        guard !rect.isEmpty,
+              let rep = tableView.bitmapImageRepForCachingDisplay(in: rect) else { return nil }
+        tableView.cacheDisplay(in: rect, to: rep)
+        let image = NSImage(size: rect.size)
+        image.addRepresentation(rep)
+        return image
+    }
+
+    static func items(
+        writers: [any NSPasteboardWriting],
+        rowRect: NSRect,
+        rowImage: NSImage
+    ) -> [NSDraggingItem] {
+        let placeholder = NSImage(size: NSSize(width: 1, height: 1), flipped: false) { _ in false }
+        return writers.enumerated().map { index, writer in
+            let item = NSDraggingItem(pasteboardWriter: writer)
+            if index == 0 {
+                item.setDraggingFrame(rowRect, contents: rowImage)
+            } else {
+                item.setDraggingFrame(
+                    NSRect(origin: rowRect.origin, size: NSSize(width: 1, height: 1)),
+                    contents: placeholder
+                )
+            }
+            return item
+        }
     }
 }

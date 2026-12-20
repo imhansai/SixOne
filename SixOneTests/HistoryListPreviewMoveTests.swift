@@ -23,13 +23,18 @@ struct HistoryListPreviewMoveTests {
         let a: HistoryRow
         let b: HistoryRow
         let c: HistoryRow
+        let d: HistoryRow
         let coordinator: HistoryListTableView.Coordinator
         let scrollView: ListScrollView
         let tableView: NSTableView
         let window: NSWindow
         let recorder: DragRecorder
 
-        func parent(rows: [HistoryRow], dataRevision: Int = 0) -> HistoryListTableView {
+        func parent(
+            rows: [HistoryRow],
+            dataRevision: Int = 0,
+            pinnedRowCount: Int = 3
+        ) -> HistoryListTableView {
             HistoryListTableView(
                 context: context,
                 rows: rows,
@@ -41,7 +46,7 @@ struct HistoryListPreviewMoveTests {
                 onActivate: { _, _ in },
                 onCopy: { _ in },
                 menuProvider: { _, _ in nil },
-                pinnedRowCount: 3,
+                pinnedRowCount: pinnedRowCount,
                 onMovePinned: { [recorder] sourceID, anchorID, placement in
                     recorder.moves.append((sourceID, anchorID, placement))
                     return true
@@ -64,6 +69,7 @@ struct HistoryListPreviewMoveTests {
         let a = HistoryRow.stub(title: "A", isPinned: true)
         let b = HistoryRow.stub(title: "B", isPinned: true)
         let c = HistoryRow.stub(title: "C", isPinned: true)
+        let d = HistoryRow.stub(title: "D")
         let recorder = DragRecorder()
         let coordinator = HistoryListTableView.Coordinator(
             onVisibleRowRangeChanged: nil,
@@ -77,11 +83,12 @@ struct HistoryListPreviewMoveTests {
         tableView.delegate = coordinator
         coordinator.tableView = tableView
 
-        var harness = Harness(
+        let harness = Harness(
             context: context,
             a: a,
             b: b,
             c: c,
+            d: d,
             coordinator: coordinator,
             scrollView: scrollView,
             tableView: tableView,
@@ -280,5 +287,61 @@ struct HistoryListPreviewMoveTests {
         coordinator.finishDrag(.cancelled)
         #expect(coordinator.displayedRowIDs == [b.id, c.id])
         #expect(harness.recorder.outcomes.last == .cancelled)
+    }
+
+    @Test("拖出外部落定：预览恢复原顺序并上报外部落点")
+    func externalDropRestoresPreviewOrder() async throws {
+        let harness = try makeHarness()
+        defer { harness.window.orderOut(nil) }
+        let a = harness.a
+        let b = harness.b
+        let c = harness.c
+        let coordinator = harness.coordinator
+        let initialRowViews = try harness.rowViews()
+
+        #expect(coordinator.beginDragPreview(sourceID: a.id))
+        let move = try #require(HistoryDropPolicy.target(
+            visibleIDs: coordinator.displayedRowIDs,
+            pinnedRowCount: 3,
+            sourceID: a.id,
+            insertionIndex: 3
+        ))
+        coordinator.previewMove(move)
+        #expect(coordinator.displayedRowIDs == [b.id, c.id, a.id])
+
+        coordinator.finishDrag(.droppedExternally)
+        #expect(harness.recorder.outcomes == [.droppedExternally])
+        #expect(coordinator.displayedRowIDs == [a.id, b.id, c.id])
+        let restored = try harness.rowViews()
+        #expect(restored[0] === initialRowViews[0])
+        #expect(restored[1] === initialRowViews[1])
+        #expect(restored[2] === initialRowViews[2])
+
+        try await Task.sleep(for: .milliseconds(250))
+        #expect(coordinator.displayedRowIDs == [a.id, b.id, c.id])
+    }
+
+    @Test("拖拽资格：置顶行无内容也可排序，未置顶行必须带外部内容")
+    func dragEligibilityFollowsPinnedAndContent() throws {
+        let harness = try makeHarness()
+        defer { harness.window.orderOut(nil) }
+        let rows = [harness.a, harness.b, harness.c, harness.d]
+        let parent = harness.parent(rows: rows, pinnedRowCount: 3)
+        harness.coordinator.apply(parent)
+        harness.coordinator.syncRows(with: parent, in: harness.tableView)
+
+        let clear = ClipboardPasteContent(payload: .clear)
+        let text = ClipboardPasteContent(payload: .text("hi", rtf: nil))
+
+        #expect(harness.coordinator.canStartDrag(rowIndex: 0, content: nil))
+        #expect(harness.coordinator.canStartDrag(rowIndex: 0, content: clear))
+        #expect(harness.coordinator.canStartDrag(rowIndex: 0, content: text))
+        #expect(!harness.coordinator.canStartDrag(rowIndex: 3, content: nil))
+        #expect(!harness.coordinator.canStartDrag(rowIndex: 3, content: clear))
+        #expect(harness.coordinator.canStartDrag(rowIndex: 3, content: text))
+        #expect(!harness.coordinator.canStartDrag(rowIndex: 4, content: text))
+        #expect(!harness.coordinator.canStartDrag(rowIndex: -1, content: text))
+        clear.stopAccess()
+        text.stopAccess()
     }
 }

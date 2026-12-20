@@ -66,6 +66,8 @@ struct HistoryListTableView: NSViewRepresentable {
     var onMovePinned: (UUID, UUID, PinnedPlacement) -> Bool = { _, _, _ in false }
     var onDragBegan: (UUID) -> Void = { _ in }
     var onDragEnded: (HistoryDragEndOutcome) -> Void = { _ in }
+    /// 行拖拽负载；nil 只带内部类型。
+    var onDragContent: (UUID) -> ClipboardPasteContent? = { _ in nil }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
@@ -156,6 +158,7 @@ struct HistoryListTableView: NSViewRepresentable {
         private var movePinned: (UUID, UUID, PinnedPlacement) -> Bool = { _, _, _ in false }
         private var dragBegan: (UUID) -> Void = { _ in }
         private var dragEnded: (HistoryDragEndOutcome) -> Void = { _ in }
+        private var dragContent: (UUID) -> ClipboardPasteContent? = { _ in nil }
         private var draggingRowID: UUID?
         private var dragPreview: HistoryDragPreview?
         private var dragSession: HistoryDragSession?
@@ -221,6 +224,7 @@ struct HistoryListTableView: NSViewRepresentable {
             movePinned = parent.onMovePinned
             dragBegan = parent.onDragBegan
             dragEnded = parent.onDragEnded
+            dragContent = parent.onDragContent
             rowClickTracker.onSelect = parent.onSelect
             rowClickTracker.onActivate = parent.onActivate
             let tracker = rowClickTracker
@@ -446,24 +450,41 @@ struct HistoryListTableView: NSViewRepresentable {
             guard dragSession == nil,
                   let pressedID = rowClickTracker.pressedRowID,
                   rowClickTracker.exceedsClickSlop(event),
-                  let rowIndex = rows.firstIndex(where: { $0.id == pressedID }),
-                  rowIndex < pinnedRowCount
+                  let rowIndex = rows.firstIndex(where: { $0.id == pressedID })
             else { return }
             rowClickTracker.cancel()
+            let content = dragContent(pressedID)
+            guard canStartDrag(rowIndex: rowIndex, content: content) else {
+                content?.stopAccess()
+                return
+            }
+            let isPinnedRow = rowIndex < pinnedRowCount
             guard let listScrollView,
                   tableView.window != nil,
-                  let dragImage = rowDragImage(row: rowIndex, in: tableView),
-                  beginDragPreview(sourceID: pressedID) else { return }
+                  let dragImage = HistoryDragItemFactory.rowImage(row: rowIndex, in: tableView)
+            else {
+                content?.stopAccess()
+                return
+            }
+            if isPinnedRow {
+                guard beginDragPreview(sourceID: pressedID) else {
+                    content?.stopAccess()
+                    return
+                }
+            }
 
             dragSelect(pressedID)
             dragBegan(pressedID)
 
-            let pasteboardItem = NSPasteboardItem()
-            pasteboardItem.setString(pressedID.uuidString, forType: HistoryDragPasteboard.itemID)
-            let draggingItem = NSDraggingItem(pasteboardWriter: pasteboardItem)
-            draggingItem.setDraggingFrame(tableView.rect(ofRow: rowIndex), contents: dragImage)
+            let rowRect = tableView.rect(ofRow: rowIndex)
+            let writers = HistoryDragPasteboardBuilder.writers(itemID: pressedID, content: content)
+            let draggingItems = HistoryDragItemFactory.items(
+                writers: writers,
+                rowRect: rowRect,
+                rowImage: dragImage
+            )
 
-            let session = HistoryDragSession(itemID: pressedID)
+            let session = HistoryDragSession(itemID: pressedID, content: content)
             session.onEnd = { [weak self] outcome in self?.finishDrag(outcome) }
             let dropTarget = HistoryDropTargetView(
                 sourceID: pressedID,
@@ -483,7 +504,13 @@ struct HistoryListTableView: NSViewRepresentable {
             draggingRowID = pressedID
             listScrollView.addSubview(dropTarget, positioned: .above, relativeTo: nil)
             refreshRowContent(at: rowIndex, in: tableView)
-            tableView.beginDraggingSession(with: [draggingItem], event: event, source: session)
+            tableView.beginDraggingSession(with: draggingItems, event: event, source: session)
+        }
+
+        /// 是否允许起拖：置顶行无内容也能只带内部类型排序；未置顶行必须有外部内容。
+        func canStartDrag(rowIndex: Int, content: ClipboardPasteContent?) -> Bool {
+            guard rowIndex >= 0, rowIndex < rows.count else { return false }
+            return rowIndex < pinnedRowCount || content?.hasExternalContent == true
         }
 
         /// 开始一次拖拽预览；来源必须是可见置顶行。
@@ -543,16 +570,6 @@ struct HistoryListTableView: NSViewRepresentable {
             }
         }
 
-        private func rowDragImage(row: Int, in tableView: NSTableView) -> NSImage? {
-            let rect = tableView.rect(ofRow: row)
-            guard !rect.isEmpty,
-                  let rep = tableView.bitmapImageRepForCachingDisplay(in: rect) else { return nil }
-            tableView.cacheDisplay(in: rect, to: rep)
-            let image = NSImage(size: rect.size)
-            image.addRepresentation(rep)
-            return image
-        }
-
         func finishDrag(_ outcome: HistoryDragEndOutcome) {
             let draggedID = draggingRowID
             dragSession = nil
@@ -571,7 +588,7 @@ struct HistoryListTableView: NSViewRepresentable {
                 if let draggedID, let index = rows.firstIndex(where: { $0.id == draggedID }) {
                     refreshRowContent(at: index, in: tableView)
                 }
-            case .cancelled:
+            case .cancelled, .droppedExternally:
                 restoreDragPreview(in: tableView, draggedID: draggedID)
             }
             dragEnded(outcome)
@@ -608,7 +625,7 @@ struct HistoryListTableView: NSViewRepresentable {
             dropTargetView?.tearDown()
             dropTargetView?.removeFromSuperview()
             dropTargetView = nil
-            dragSession?.onEnd = nil
+            dragSession?.cancelWithoutCallback()
             dragSession = nil
             draggingRowID = nil
             dragPreview = nil
