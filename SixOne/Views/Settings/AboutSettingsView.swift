@@ -47,15 +47,10 @@ struct AboutSettingsView: View {
     }
 
     private var logo: some View {
-        Image(systemName: "doc.on.clipboard")
-            .font(.system(size: 32, weight: .medium))
-            .foregroundStyle(.primary)
+        Image(nsImage: NSApp.applicationIconImage)
+            .resizable()
+            .interpolation(.high)
             .frame(width: 56, height: 56)
-            .background(
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(Color.primary.opacity(0.06))
-                    .shadow(color: .black.opacity(0.15), radius: 5, x: 0, y: 2)
-            )
-            .accessibilityHidden(true)
+            .accessibilityLabel(Text(verbatim: "六一"))
     }
 }
