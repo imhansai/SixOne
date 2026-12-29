@@ -59,6 +59,9 @@ final class HistoryListStore {
     private var generation = 0
     private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var eventTask: Task<Void, Never>?
+    /// 搜索摘要缓存；换查询词即清空。
+    @ObservationIgnored private var excerptCache: [UUID: String] = [:]
+    @ObservationIgnored private var excerptCacheQuery: String?
     /// 行窗口载入时的自然日。
     private var rowsLoadedOnDay = Calendar.current.startOfDay(for: Date())
 
@@ -103,6 +106,10 @@ final class HistoryListStore {
     /// 搜索词与筛选一次落定，只发一次查询。
     func setQuery(_ newQuery: HistoryQuery) {
         guard newQuery != activeQuery else { return }
+        if newQuery.text != query {
+            excerptCache.removeAll()
+            excerptCacheQuery = nil
+        }
         query = newQuery.text
         filter = newQuery.filter
         startWindowLoad()
@@ -178,6 +185,26 @@ final class HistoryListStore {
 
     /// 还有事件排队或处理中。
     var hasPendingEvents: Bool { pendingEventWork > 0 }
+
+    /// 读取当前搜索词下的正文摘要，按行与词缓存。
+    func matchExcerpt(for id: UUID, query: String) async -> String? {
+        guard !query.isEmpty else { return nil }
+        if excerptCacheQuery != query {
+            excerptCache.removeAll(keepingCapacity: true)
+            excerptCacheQuery = query
+        }
+        if let cached = excerptCache[id] { return cached }
+        do {
+            guard let excerpt = try await repository.matchExcerpt(id: id, query: query) else {
+                return nil
+            }
+            if excerptCacheQuery == query { excerptCache[id] = excerpt }
+            return excerpt
+        } catch {
+            logger.error("读取搜索摘要失败：\(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
 
     /// 记录视口顶行；深处攒下的刷新回到顶部再执行。
     func noteTopVisibleIndex(_ index: Int) {

@@ -101,4 +101,47 @@ struct ClipboardListViewTests {
         context.confirmationState.pendingDeletionID = nil
         #expect(await Wait.until { !listScrollView.isScrollBlocked }, "关掉删除确认后没有恢复列表滚动")
     }
+
+    @Test("关闭搜索高亮居中后不拉取摘要，重新打开立即恢复")
+    func searchHighlightSettingControlsRowQuery() async throws {
+        let harness = try ClipboardHarness()
+        let row = HistoryRow.stub(title: "短标题")
+        let repository = FakeHistoryRepository(rowsByQuery: ["": [row], "关键词": [row]])
+        await repository.setExcerptSource(
+            String(repeating: "甲", count: 80) + "关键词" + String(repeating: "乙", count: 80),
+            for: row.id
+        )
+        let store = HistoryListStore(repository: repository, events: ClipboardHistoryEventBus())
+        await store.loadLatestAndWait()
+        store.setSearchQuery("关键词")
+        #expect(await Wait.until { store.rowsActiveQuery.text == "关键词" })
+
+        let settings = SettingsStore(storage: InMemorySettingsStorage(["searchHighlightsMatches": false]))
+        let context = PanelContext(
+            manager: harness.manager,
+            store: store,
+            caches: PanelCaches(),
+            settings: settings
+        )
+        let view = AnyView(
+            ClipboardListView(context: context)
+                .environment(context)
+                .environment(\.locale, RuntimeLanguage.shared.locale)
+        )
+        let (host, window) = OffscreenHost.make(view, size: ClipboardLayout.panelSize)
+        defer { window.orderOut(nil) }
+        host.layoutSubtreeIfNeeded()
+
+        let scrollView = try #require(await OffscreenHost.waitForScrollView(in: host))
+        let tableView = try #require(scrollView.documentView as? NSTableView)
+        #expect(await Wait.until { tableView.numberOfRows == 1 })
+        await Wait.settle(milliseconds: 200)
+        #expect(await repository.excerptRequests.isEmpty, "关闭开关后仍触发了正文摘要")
+
+        settings.highlightsSearchMatches = true
+        let requested = await Wait.untilAsync(timeout: .seconds(2)) {
+            await repository.excerptRequests == [row.id]
+        }
+        #expect(requested, "重新打开开关后没有恢复摘要展示")
+    }
 }

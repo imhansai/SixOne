@@ -1,6 +1,6 @@
 //  GeneralSettingsView.swift
 //  SixOne
-//  设置 → 通用：开机自启、新复制回列表、语言入口与粘贴权限。
+//  设置 → 通用：开机自启、新复制回列表、搜索高亮居中、语言入口与粘贴权限。
 
 import AppKit
 import SwiftUI
@@ -55,6 +55,23 @@ struct GeneralSettingsView: View {
             }
 
             Text("When a new item is copied while the panel is hidden, reopening the panel returns to the history list and clears the previous preview, search, and filters.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack {
+                Text("Highlight and Center Search Matches")
+                Spacer()
+                Toggle("Highlight and Center Search Matches", isOn: Binding(
+                    get: { settings.highlightsSearchMatches },
+                    set: { settings.highlightsSearchMatches = $0 }
+                ))
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .frame(height: 26)
+            }
+
+            Text("When searching, highlight matched terms and center the first match in long titles so the surrounding text is visible.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

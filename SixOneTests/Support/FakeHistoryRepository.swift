@@ -28,6 +28,10 @@ actor FakeHistoryRepository: ClipboardHistoryRepository {
     private(set) var returnedRowIDs: [UUID] = []
     /// `itemExists` 的调用次数，用来验证探测合并没有重复发。
     private(set) var itemExistsRequests = 0
+    /// 条目 id → 完整文本，供搜索摘要按需生成。
+    private var excerptSources: [UUID: String] = [:]
+    /// 依次收到的摘要请求条目 id。
+    private(set) var excerptRequests: [UUID] = []
 
     init(rowsByQuery: [String: [HistoryRow]] = [:], delaysByQuery: [String: Duration] = [:]) {
         self.rowsByQuery = Dictionary(uniqueKeysWithValues: rowsByQuery.map {
@@ -52,6 +56,14 @@ actor FakeHistoryRepository: ClipboardHistoryRepository {
 
     func setSourceApplications(_ rows: [String]) {
         sourceRows = rows
+    }
+
+    func setExcerptSource(_ text: String?, for id: UUID) {
+        if let text {
+            excerptSources[id] = text
+        } else {
+            excerptSources.removeValue(forKey: id)
+        }
     }
 
     /// 让之后的查询都失败。
@@ -139,6 +151,15 @@ actor FakeHistoryRepository: ClipboardHistoryRepository {
             throw FakeHistoryError.readFailed
         }
         return rowsByQuery[query]?.contains { $0.id == id } ?? false
+    }
+
+    func matchExcerpt(id: UUID, query: String) async throws -> String? {
+        excerptRequests.append(id)
+        if isFailing {
+            throw FakeHistoryError.readFailed
+        }
+        guard let text = excerptSources[id] else { return nil }
+        return SearchExcerpt.make(from: text, query: query)
     }
 
     func row(id: UUID) async throws -> HistoryRow? {

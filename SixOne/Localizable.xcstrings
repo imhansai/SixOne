@@ -1108,6 +1108,16 @@
         }
       }
     },
+    "Highlight and Center Search Matches" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索时高亮并居中命中内容"
+          }
+        }
+      }
+    },
     "History Retention" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2297,6 +2307,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开启后，在 iPhone 或 iPad 上拷贝的内容会从设备读取并写入历史。"
+          }
+        }
+      }
+    },
+    "When searching, highlight matched terms and center the first match in long titles so the surrounding text is visible." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索时高亮命中的词，并把长标题中的命中位置移到中间，方便看到命中前后的内容。"
           }
         }
       }

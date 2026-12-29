@@ -65,6 +65,8 @@ struct HistoryListTableView: NSViewRepresentable {
     var onDragEnded: (HistoryDragEndOutcome) -> Void = { _ in }
     /// 行拖拽负载；nil 只带内部类型。
     var onDragContent: (UUID) -> ClipboardPasteContent? = { _ in nil }
+    /// 当前结果对应的搜索词，用于行标题高亮居中。
+    var searchQuery: String = ""
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
@@ -163,6 +165,7 @@ struct HistoryListTableView: NSViewRepresentable {
 
         private var reloadedDataRevision: Int?
         private var reloadedLocale: Locale?
+        private var reloadedSearchQuery: String?
         private var reloadedRowCount = -1
         private var selectionMirror = SelectionMirror<UUID>()
         private struct RenderedSelection: Equatable {
@@ -229,6 +232,7 @@ struct HistoryListTableView: NSViewRepresentable {
             let copiedID = parent.copiedItemID
             let selectionActive = parent.isSelectionActive
             let quickPasteRange = parent.quickPasteRange
+            let searchQuery = parent.searchQuery
             makeRow = { [weak self, context = parent.context, locale = parent.locale] row, index, topPadding, bottomPadding in
                 AnyView(
                     ClipboardRowView(
@@ -245,7 +249,8 @@ struct HistoryListTableView: NSViewRepresentable {
                         onActivate: { parent.onActivate($0, $1) },
                         onCopy: { parent.onCopy(row.id) },
                         menuProvider: { anchor in parent.menuProvider(row, anchor) },
-                        clickTracker: tracker
+                        clickTracker: tracker,
+                        searchQuery: searchQuery
                     )
                     .environment(context)
                     .environment(\.locale, locale)
@@ -257,8 +262,10 @@ struct HistoryListTableView: NSViewRepresentable {
         @discardableResult
         func syncRows(with parent: HistoryListTableView, in tableView: NSTableView) -> Bool {
             let localeChanged = reloadedLocale != parent.locale
+            let queryChanged = reloadedSearchQuery != parent.searchQuery
             let countChanged = reloadedRowCount != parent.rows.count
-            guard localeChanged || countChanged || reloadedDataRevision != parent.dataRevision else {
+            guard localeChanged || queryChanged || countChanged
+                || reloadedDataRevision != parent.dataRevision else {
                 return false
             }
 
@@ -272,6 +279,7 @@ struct HistoryListTableView: NSViewRepresentable {
                     reloadedDataRevision = parent.dataRevision
                     reloadedRowCount = newRows.count
                     reloadedLocale = parent.locale
+                    reloadedSearchQuery = parent.searchQuery
                     if localeChanged {
                         selectionMirror.reset()
                         tableView.reloadData()
@@ -279,8 +287,12 @@ struct HistoryListTableView: NSViewRepresentable {
                         renderedCopyFeedbackID = copiedItemID
                         return true
                     }
-                    for index in merged.changedPreviewIndices {
-                        refreshRowContent(at: index, in: tableView)
+                    if queryChanged {
+                        refreshVisibleRows(in: tableView)
+                    } else {
+                        for index in merged.changedPreviewIndices {
+                            refreshRowContent(at: index, in: tableView)
+                        }
                     }
                     return false
                 }
@@ -291,6 +303,7 @@ struct HistoryListTableView: NSViewRepresentable {
             reloadedDataRevision = parent.dataRevision
             reloadedRowCount = newRows.count
             reloadedLocale = parent.locale
+            reloadedSearchQuery = parent.searchQuery
 
             let idsChanged = abandonedPreview
                 || rows.count != newRows.count
@@ -298,8 +311,12 @@ struct HistoryListTableView: NSViewRepresentable {
             guard localeChanged || idsChanged else {
                 let oldRows = rows
                 rows = newRows
-                for (index, pair) in zip(oldRows, newRows).enumerated() where pair.0 != pair.1 {
-                    refreshRowContent(at: index, in: tableView)
+                if queryChanged {
+                    refreshVisibleRows(in: tableView)
+                } else {
+                    for (index, pair) in zip(oldRows, newRows).enumerated() where pair.0 != pair.1 {
+                        refreshRowContent(at: index, in: tableView)
+                    }
                 }
                 return false
             }
@@ -310,6 +327,15 @@ struct HistoryListTableView: NSViewRepresentable {
             renderedSelection = RenderedSelection(id: selectedItemID, isActive: isSelectionActive)
             renderedCopyFeedbackID = copiedItemID
             return true
+        }
+
+        private func refreshVisibleRows(in tableView: NSTableView) {
+            let visible = tableView.rows(in: tableView.visibleRect)
+            guard visible.location != NSNotFound else { return }
+            for index in visible.location..<(visible.location + visible.length)
+            where index >= 0 && index < rowCount {
+                refreshRowContent(at: index, in: tableView)
+            }
         }
 
         // MARK: - 选中外观

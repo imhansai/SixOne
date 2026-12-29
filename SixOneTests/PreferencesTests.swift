@@ -19,6 +19,7 @@ struct PreferencesTests {
         #expect(preferences.ignoredAppsData == nil)
         #expect(preferences.recordsUniversalClipboard == false)
         #expect(preferences.returnsToHistoryListOnNewCopy == true)
+        #expect(preferences.highlightsSearchMatches == true)
     }
 
     @Test("沿用既有 key，升级后配置照常读得到")
@@ -58,6 +59,7 @@ struct PreferencesTests {
         preferences.ignoredAppsData = Data([4, 5])
         preferences.recordsUniversalClipboard = true
         preferences.returnsToHistoryListOnNewCopy = false
+        preferences.highlightsSearchMatches = false
         preferences.hotKey = HotKeySettings(
             isConfigured: true,
             keyCode: 7,
@@ -70,6 +72,7 @@ struct PreferencesTests {
         #expect(reopened.ignoredAppsData == Data([4, 5]))
         #expect(reopened.recordsUniversalClipboard)
         #expect(reopened.returnsToHistoryListOnNewCopy == false)
+        #expect(reopened.highlightsSearchMatches == false)
         #expect(reopened.hotKey == HotKeySettings(
             isConfigured: true,
             keyCode: 7,

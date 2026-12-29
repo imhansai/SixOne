@@ -163,6 +163,12 @@ struct ClipboardListView: View {
         return navigationState.fullyVisibleRange
     }
 
+    /// 关闭搜索高亮时传空串，让行保持普通标题展示。
+    private var searchHighlightQuery: String {
+        guard context.settings?.highlightsSearchMatches ?? true else { return "" }
+        return store.rowsActiveQuery.text
+    }
+
     private var rowList: some View {
         HistoryListTableView(
             context: context,
@@ -195,7 +201,8 @@ struct ClipboardListView: View {
             },
             onDragBegan: { context.itemActions?.panelDidBeginItemDrag(id: $0) },
             onDragEnded: { context.itemActions?.panelDidEndItemDrag(outcome: $0) },
-            onDragContent: { context.manager.dragContent(id: $0) }
+            onDragContent: { context.manager.dragContent(id: $0) },
+            searchQuery: searchHighlightQuery
         )
     }
 

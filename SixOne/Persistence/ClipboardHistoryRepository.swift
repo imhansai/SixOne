@@ -112,6 +112,9 @@ nonisolated protocol ClipboardHistoryRepository: Sendable {
     /// 单条是否仍命中查询；搜索/筛选变更时避免整窗重查。
     func rowMatches(id: UUID, query: HistoryQuery) async throws -> Bool
 
+    /// 取搜索词命中前后文，供标题未命中的行展示正文片段。
+    func matchExcerpt(id: UUID, query: String) async throws -> String?
+
     /// 条目是否还在库里，用于校验预览/选中是否失效。
     func itemExists(id: UUID) async throws -> Bool
 
@@ -225,6 +228,24 @@ actor SwiftDataHistoryRepository: ClipboardHistoryRepository {
             || (item.titleSnapshot?.localizedStandardContains(text) ?? false)
             || (item.alias?.localizedStandardContains(text) ?? false)
             || (item.filePathsSearchText?.localizedStandardContains(text) ?? false)
+    }
+
+    func matchExcerpt(id: UUID, query: String) async throws -> String? {
+        let context = ModelContext(container)
+        var descriptor = FetchDescriptor<ClipboardItem>(
+            predicate: #Predicate { $0.id == id }
+        )
+        descriptor.fetchLimit = 1
+        descriptor.propertiesToFetch = [
+            \.id, \.searchText, \.titleSnapshot, \.alias, \.filePathsSearchText,
+        ]
+        guard let item = try context.fetch(descriptor).first else { return nil }
+        for field in [item.searchText, item.titleSnapshot, item.alias, item.filePathsSearchText] {
+            if let field, let excerpt = SearchExcerpt.make(from: field, query: query) {
+                return excerpt
+            }
+        }
+        return nil
     }
 
     func itemExists(id: UUID) async throws -> Bool {

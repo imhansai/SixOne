@@ -25,6 +25,7 @@ final class Preferences {
         static let ignoredApps = "privacyIgnoredApps"
         static let recordsUniversalClipboard = "privacyRecordsUniversalClipboard"
         static let returnsToHistoryListOnNewCopy = "panelReturnsToHistoryListOnNewCopy"
+        static let highlightsSearchMatches = "searchHighlightsMatches"
         static let hotKeyConfigured = "globalHotKeyConfigured"
         static let hotKeyCode = "globalHotKeyCode"
         static let hotKeyModifiers = "globalHotKeyModifiers"
@@ -34,6 +35,7 @@ final class Preferences {
     static let defaultStorageLimit: HistoryStorageLimit = .gigabytes2
     static let defaultRecordsUniversalClipboard = false
     static let defaultReturnsToHistoryListOnNewCopy = true
+    static let defaultHighlightsSearchMatches = true
 
     private let storage: SettingsStorage
 
@@ -84,6 +86,17 @@ final class Preferences {
         }
         set {
             storage.set(newValue, forKey: Key.returnsToHistoryListOnNewCopy)
+        }
+    }
+
+    /// 搜索时高亮并居中命中内容；默认开启。
+    var highlightsSearchMatches: Bool {
+        get {
+            storage.object(forKey: Key.highlightsSearchMatches) as? Bool
+                ?? Self.defaultHighlightsSearchMatches
+        }
+        set {
+            storage.set(newValue, forKey: Key.highlightsSearchMatches)
         }
     }
 

@@ -26,6 +26,7 @@ struct SettingsStoreTests {
         ])
         #expect(store.recordsUniversalClipboard == false)
         #expect(store.returnsToHistoryListOnNewCopy == true)
+        #expect(store.highlightsSearchMatches == true)
     }
 
     @Test("读：非法值一律回落默认，不崩")
@@ -150,6 +151,21 @@ struct SettingsStoreTests {
 
         let writesAfterFirst = storage.setCount
         store.returnsToHistoryListOnNewCopy = false
+        #expect(storage.setCount == writesAfterFirst)
+    }
+
+    @Test("搜索高亮居中默认开启；关闭后落盘并读回")
+    func persistsSearchHighlightSetting() {
+        let (store, storage) = makeStore()
+        #expect(store.highlightsSearchMatches)
+
+        store.highlightsSearchMatches = false
+
+        #expect(storage.object(forKey: "searchHighlightsMatches") as? Bool == false)
+        #expect(SettingsStore(storage: storage).highlightsSearchMatches == false)
+
+        let writesAfterFirst = storage.setCount
+        store.highlightsSearchMatches = false
         #expect(storage.setCount == writesAfterFirst)
     }
 

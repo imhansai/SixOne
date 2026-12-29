@@ -166,6 +166,14 @@ final class SettingsStore {
         }
     }
 
+    /// 搜索时高亮并居中命中内容；关闭后仍按搜索词筛选，但标题按普通列表显示。
+    var highlightsSearchMatches: Bool {
+        didSet {
+            guard highlightsSearchMatches != oldValue else { return }
+            preferences.highlightsSearchMatches = highlightsSearchMatches
+        }
+    }
+
     convenience init(storage: SettingsStorage = UserDefaults.standard) {
         self.init(preferences: Preferences(storage: storage))
     }
@@ -177,6 +185,7 @@ final class SettingsStore {
         ignoredApps = Self.loadIgnoredApps(from: preferences)
         recordsUniversalClipboard = preferences.recordsUniversalClipboard
         returnsToHistoryListOnNewCopy = preferences.returnsToHistoryListOnNewCopy
+        highlightsSearchMatches = preferences.highlightsSearchMatches
     }
 
     private static func loadIgnoredApps(from preferences: Preferences) -> [IgnoredApplication] {

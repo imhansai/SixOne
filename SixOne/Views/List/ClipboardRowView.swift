@@ -7,6 +7,17 @@ import UniformTypeIdentifiers
 
 // MARK: - 行视图
 
+private struct SearchExcerptRequest: Hashable {
+    let rowID: UUID
+    let query: String
+}
+
+private struct SearchExcerptState: Equatable {
+    let rowID: UUID
+    let query: String
+    let text: String
+}
+
 /// 单行内容（HistoryRow 轻量快照）：选中态与复制反馈都按值注入。
 struct ClipboardRowView: View {
     let row: HistoryRow
@@ -28,10 +39,13 @@ struct ClipboardRowView: View {
     let onCopy: () -> Void
     let menuProvider: (RowInteractionHost.HostView) -> NSMenu?
     var clickTracker: RowClickTracker?
+    /// 当前已生效的搜索词；空串为浏览态。
+    var searchQuery: String = ""
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
     @Environment(PanelContext.self) private var context
+    @State private var searchExcerpt: SearchExcerptState?
 
     var body: some View {
         ListRowShell(
@@ -43,8 +57,9 @@ struct ClipboardRowView: View {
             shortcutNumber: shortcutNumber,
             isCopied: isCopied,
             isDragPlaceholder: isDragPlaceholder,
-            title: titleText,
+            title: displayedTitle,
             titleTooltipDetail: titleTooltipDetail,
+            searchQuery: searchQuery,
             accessibilityDetail: accessibilityDetail,
             subtitle: AnyView(subtitleContent),
             onCopy: onCopy,
@@ -61,6 +76,38 @@ struct ClipboardRowView: View {
                   row.thumbnailVersion != ClipboardItem.currentThumbnailVersion else { return }
             context.itemActions?.panelDidRequestThumbnailRefresh(id: row.id)
         }
+        .task(id: SearchExcerptRequest(rowID: row.id, query: searchQuery)) {
+            await loadSearchExcerpt()
+        }
+    }
+
+    private var titleMatchesSearch: Bool {
+        !searchQuery.isEmpty && SearchHighlight.hasMatch(of: searchQuery, in: titleText)
+    }
+
+    private var displayedTitle: String {
+        if searchQuery.isEmpty || titleMatchesSearch { return titleText }
+        if let searchExcerpt,
+           searchExcerpt.rowID == row.id,
+           searchExcerpt.query == searchQuery {
+            return searchExcerpt.text
+        }
+        return titleText
+    }
+
+    private func loadSearchExcerpt() async {
+        let query = searchQuery
+        guard !query.isEmpty, !titleMatchesSearch else {
+            if searchExcerpt != nil { searchExcerpt = nil }
+            return
+        }
+        if searchExcerpt?.rowID != row.id || searchExcerpt?.query != query {
+            searchExcerpt = nil
+        }
+        guard let text = await context.store.matchExcerpt(for: row.id, query: query),
+              !Task.isCancelled,
+              searchQuery == query else { return }
+        searchExcerpt = SearchExcerptState(rowID: row.id, query: query, text: text)
     }
 
     private var titleTooltipDetail: String? {

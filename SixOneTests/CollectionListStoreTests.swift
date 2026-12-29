@@ -104,6 +104,8 @@ private actor GatedCollectionsRepository: ClipboardHistoryRepository {
 
     func rowMatches(id: UUID, query: HistoryQuery) async throws -> Bool { false }
 
+    func matchExcerpt(id: UUID, query: String) async throws -> String? { nil }
+
     func itemExists(id: UUID) async throws -> Bool { false }
 
     func sourceApplications(limit: Int) async throws -> [String] { [] }

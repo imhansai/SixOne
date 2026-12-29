@@ -446,6 +446,31 @@ struct ClipboardHistoryRepositoryTests {
         )
     }
 
+    @Test("按需摘要从完整正文取命中前后文，别名不遮住正文命中")
+    func matchExcerptReadsFullTextAroundQuery() async throws {
+        let fullText = String(repeating: "甲", count: 300)
+            + "关键词"
+            + String(repeating: "乙", count: 300)
+        let env = try Env { context in
+            let item = ClipboardItem(kind: .text, text: fullText)
+            item.alias = "别名"
+            context.insert(item)
+            return [item]
+        }
+
+        let excerpt = try await env.repository.matchExcerpt(
+            id: env.items[0].id,
+            query: "关键词"
+        )
+        let value = try #require(excerpt)
+        #expect(value.contains("关键词"))
+        #expect(value.hasPrefix("…"))
+        #expect(value.hasSuffix("…"))
+        #expect(value.count < fullText.count)
+        #expect(try await env.repository.matchExcerpt(id: UUID(), query: "关键词") == nil)
+        #expect(try await env.repository.matchExcerpt(id: env.items[0].id, query: "不存在") == nil)
+    }
+
     @MainActor
     private struct Env {
         let container: ModelContainer

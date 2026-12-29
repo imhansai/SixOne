@@ -31,6 +31,7 @@ struct ListRowShell<Leading: View>: View {
     let isDragPlaceholder: Bool
     let title: String
     let titleTooltipDetail: String?
+    let searchQuery: String
     let accessibilityDetail: String
     let subtitle: AnyView
     let leading: Leading
@@ -54,6 +55,7 @@ struct ListRowShell<Leading: View>: View {
         isDragPlaceholder: Bool = false,
         title: String,
         titleTooltipDetail: String?,
+        searchQuery: String = "",
         accessibilityDetail: String,
         subtitle: AnyView,
         onCopy: @escaping () -> Void,
@@ -73,6 +75,7 @@ struct ListRowShell<Leading: View>: View {
         self.isDragPlaceholder = isDragPlaceholder
         self.title = title
         self.titleTooltipDetail = titleTooltipDetail
+        self.searchQuery = searchQuery
         self.accessibilityDetail = accessibilityDetail
         self.subtitle = subtitle
         self.leading = leading()
@@ -146,7 +149,8 @@ struct ListRowShell<Leading: View>: View {
                 RowTitleText(
                     text: title,
                     isActiveSelection: isActiveSelection,
-                    detail: titleTooltipDetail
+                    detail: titleTooltipDetail,
+                    query: searchQuery
                 )
 
                 subtitle
