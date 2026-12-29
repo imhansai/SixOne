@@ -1,4 +1,3 @@
-//
 //  ClipboardHistoryRepositoryTests.swift
 //  SixOneTests
 //  历史读路径与列表异步加载：漏列、窗口截断、迟到覆盖都是静默故障。

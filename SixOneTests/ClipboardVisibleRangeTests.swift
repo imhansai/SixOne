@@ -1,4 +1,3 @@
-//
 //  ClipboardVisibleRangeTests.swift
 //  SixOneTests
 //  可见范围只算完整可见行；整表重建的发布让出一轮，普通滚动同步发布。

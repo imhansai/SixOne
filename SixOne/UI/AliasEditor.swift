@@ -1,8 +1,6 @@
-//
 //  AliasEditor.swift
 //  SixOne
 //  别名输入弹窗：NSAlert + 单行文本框，保存走归一化，清空即移除。
-//
 
 import AppKit
 

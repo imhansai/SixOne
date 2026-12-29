@@ -1,4 +1,3 @@
-//
 //  AppActivationPolicyTests.swift
 //  SixOneTests
 //  常规应用身份按持有者计数，最后一个离场才恢复菜单栏应用。

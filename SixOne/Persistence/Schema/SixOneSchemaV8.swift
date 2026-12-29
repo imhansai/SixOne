@@ -1,11 +1,6 @@
-//
 //  SixOneSchemaV8.swift
 //  SixOne
-//
-//  当前模型定义（V8）。V8 在 V7 上新增置顶区手动顺序；
-//  V7 → V8 只做轻量结构迁移，旧置顶条目按原置顶时间顺序展示。
-//  V1/V2/V3/V4/V5/V6/V7 已冻结，改字段从 V8 复制出新版本。
-//
+//  当前模型（V8）：在 V7 上新增置顶区手动顺序（旧置顶按置顶时间排序）；改字段须从 V8 复制新版本。
 
 import Foundation
 import SwiftData
@@ -15,63 +10,60 @@ nonisolated enum SixOneSchemaV8: VersionedSchema {
 
     static var models: [any PersistentModel.Type] { [ClipboardItem.self, ClipboardCollection.self] }
 
-    /// `nonisolated` 让后台读路径直接读；少数成员标 `@MainActor`，因创建依赖有序 UUID 与 `Localizer`。
+    /// `nonisolated` 供后台直接读；创建依赖有序 UUID 与 `Localizer`，少数成员标 `@MainActor`。
     @Model
     nonisolated final class ClipboardItem {
-        /// 六个独立单列索引：`id` 供按 id 取数，`recencyID` 供倒序取窗，
-        /// `lastActivityAt` 供保留期裁剪，`contentKeySnapshot` 供去重等值查询，
-        /// `collectionID` 供分组筛选，`pinnedAt` 供置顶段取数。
-        /// 新增索引必须随版本迁移落地，否则既有库不会补上。
+        /// 单列索引：`id` 按 id 取数、`recencyID` 倒序取窗、`lastActivityAt` 保留期裁剪、
+        /// `contentKeySnapshot` 去重查询、`collectionID` 分组筛选、`pinnedAt` 置顶段取数；新增须随迁移落地。
         #Index<ClipboardItem>([
             \.id, \.recencyID, \.lastActivityAt, \.contentKeySnapshot, \.collectionID, \.pinnedAt,
         ])
 
         /// 稳定身份（UUIDv7）。
         var id: UUID
-        /// 排序键（UUIDv7）：创建时等于 id，触达时刷新。
+        /// 排序键（UUIDv7）：创建等于 id，触达时刷新。
         var recencyID: UUID
         var kindRaw: String
         var text: String?
-        /// RTF 富文本；外部存储避免拖慢主表与 WAL。
+        /// RTF 富文本；外部存储避免拖慢主表/WAL。
         @Attribute(.externalStorage) var attributedTextData: Data?
-        /// 单行化搜索快照：换行类字符换成空格，其余空白保留。
+        /// 单行搜索快照：换行替换为空格，其余空白保留。
         var searchText: String?
-        /// 位图原样数据；外部存储避免拖慢 WAL。
+        /// 位图原始数据；外部存储避免拖慢 WAL。
         @Attribute(.externalStorage) var imageData: Data?
         /// 列表缩略图，避免常驻原图。
         var thumbnailData: Data?
-        /// 缩略图生成版本；nil/旧版本会在列表显示时按当前尺寸重算。
+        /// 缩略图版本；nil/旧版本在列表显示时按当前尺寸重算。
         var thumbnailVersion: Int?
-        /// 单路径列；多文件条目恒等于 `filePaths.first`。
+        /// 单路径列；多文件条目恒为 `filePaths.first`。
         var filePath: String?
         var filePaths: [String]?
-        /// 文件条目的安全作用域 bookmark。
         var securityScopeBookmark: Data?
         var securityScopeBookmarks: Data?
-        /// 路径搜索快照：多文件路径以空格连接。
+        /// 路径搜索快照：多文件以空格连接。
         var filePathsSearchText: String?
         var contentType: String?
-        /// 颜色条目的 NSColor 归档本体，归一形态以便跨来源去重。
+        /// 归一 NSColor 归档，便于跨来源去重。
         var colorData: Data?
         var sourceAppBundleIdentifier: String?
         var sourceAppName: String?
         /// 首次捕获时间，之后不变。
         var firstCapturedAt: Date
-        /// 最近触达时间；列表副标题与保留期裁剪使用。
+        /// 最近触达时间；用于副标题与保留期裁剪。
         var lastActivityAt: Date
-        /// 列表标题快照；nil 时现算，避免列表常驻超大正文。
+        /// 列表标题快照；nil 时现算，避免常驻超大正文。
         var titleSnapshot: String?
-        /// 用户别名；非空时替换列表与预览标题，并参与搜索。空白归一为 nil。
+        /// 用户别名；非空时替换列表/预览标题并参与搜索，空白归一为 nil。
         var alias: String?
-        /// 用户分组归属；nil 表示未分组。只做筛选，不参与排序。
+        /// 用户分组归属；nil 为未分组，仅参与筛选不参与排序。
         var collectionID: UUID?
-        /// 去重 key 快照；外部重复拷贝可等值查询，为空不参与去重。
+        /// 去重 key 快照；供重复拷贝等值查询，空值不参与去重。
         var contentKeySnapshot: String?
-        /// 去重 key 的算法版本；nil 表示 V1 旧数据，迁移时统一补算。
+        /// 去重 key 算法版本；nil 为 V1 旧数据，迁移时补算。
         var contentKeyVersion: Int?
-        /// 用户置顶时间；nil 表示未置顶。置顶条目在列表顶部按此倒序排列。
+        /// 置顶时间；nil 为未置顶，置顶段同 `pinOrder` 时按此倒序。
         var pinnedAt: Date?
-        /// 置顶区内的手动顺序；升序排列，仅置顶条目有效。
+        /// 置顶区手动顺序；升序，仅置顶条目有效。
         var pinOrder: Int = 0
 
         // MARK: - 初始化
@@ -100,7 +92,7 @@ nonisolated enum SixOneSchemaV8: VersionedSchema {
             self.searchText = nil
             self.imageData = imageData
             self.thumbnailData = thumbnailData
-            // 收敛成 filePath 恒为首个文件。
+            // filePath 恒为首个文件。
             self.filePath = filePath ?? filePaths?.first
             self.filePaths = filePaths
             self.contentType = contentType
@@ -129,7 +121,7 @@ nonisolated enum SixOneSchemaV8: VersionedSchema {
             set { kindRaw = newValue.rawValue }
         }
 
-        /// 全部文件路径：多文件返回全部，单文件/图片一条，非文件为空。
+        /// 全部文件路径：多文件全部、单文件/图片一条，非文件为空。
         var allFilePaths: [String] {
             if let filePaths, !filePaths.isEmpty { return filePaths }
             return filePath.map { [$0] } ?? []
@@ -144,13 +136,13 @@ nonisolated enum SixOneSchemaV8: VersionedSchema {
 
         // MARK: - 内容身份与去重
 
-        /// 当前去重算法版本（与 schema 版本独立）；改算法时递增，后台会按版本重算旧条目。
+        /// 当前去重算法版本（独立于 schema）；改算法时递增，后台据此重算旧条目。
         static let currentContentKeyVersion = 2
-        /// 当前缩略图生成版本；改尺寸/编码时递增，旧缩略图可据此识别并重算。
+        /// 当前缩略图版本；改尺寸/编码时递增，旧缩略图据此重算。
         static let currentThumbnailVersion = 2
-        /// V2 时代的缩略图版本（256px）；旧库迁移后保持 nil，列表看到非当前版本会惰性重算。
+        /// V2 缩略图版本（256px）；旧库迁移后保持 nil，列表见非当前版本惰性重算。
         static let legacyThumbnailVersion = 1
-        /// 去重稳定标识；文本用 SHA256，避免超大文本驻留内存。
+        /// 去重标识；文本哈希 SHA256，避免超大文本驻留内存。
         var contentKey: String {
             Self.contentKey(
                 kind: kind,
@@ -179,7 +171,7 @@ nonisolated enum SixOneSchemaV8: VersionedSchema {
 
         // MARK: - 标题与搜索快照
 
-        /// 列表/提示标题：别名优先；文件组按当前语言现算，避免旧快照停留在旧文案。
+        /// 列表/提示标题：别名优先；文件组按当前语言现算，避免快照停留旧文案。
         @MainActor
         var displayTitle: String {
             if let alias = AliasNormalizer.displayable(alias) { return alias }
@@ -211,7 +203,7 @@ nonisolated enum SixOneSchemaV8: VersionedSchema {
             return searchText
         }
 
-        /// 生成并写入去重快照，只在内容写入路径调用。
+        /// 生成并写入去重快照；仅内容写入路径调用。
         @discardableResult
         func refreshContentKey() -> String {
             let key = contentKey
@@ -226,12 +218,10 @@ nonisolated enum SixOneSchemaV8: VersionedSchema {
             return filePathsSearchText
         }
 
-        /// 单行化搜索文本：空格原样保留，全空白视为 nil。
         static func normalizedSearchText(_ raw: String?) -> String? {
             SearchSnapshotter.normalized(raw)
         }
 
-        /// 别名归一化；规则见 `AliasNormalizer`。
         static func normalizedAlias(_ raw: String?) -> String? {
             AliasNormalizer.normalized(raw)
         }
@@ -252,7 +242,7 @@ nonisolated enum SixOneSchemaV8: VersionedSchema {
         }
     }
 
-    /// 用户分组；条目通过 `collectionID` 单归属，不使用 SwiftData 关系。
+    /// 用户分组；条目通过 `collectionID` 单归属，不用 SwiftData 关系。
     @Model
     nonisolated final class ClipboardCollection {
         #Index<ClipboardCollection>([\.id], [\.name])
@@ -260,7 +250,7 @@ nonisolated enum SixOneSchemaV8: VersionedSchema {
         var id: UUID
         var name: String
         var createdAt: Date
-        /// 用户排序位置；旧库分组同为 0。
+        /// 排序位置；旧库分组同为 0。
         var sortOrder: Int = 0
 
         init(
@@ -277,6 +267,6 @@ nonisolated enum SixOneSchemaV8: VersionedSchema {
     }
 }
 
-/// 当前版本：业务代码只认这个名字；升级 schema 时改这里，不要改已冻结的旧版本。
+/// 当前版本别名；升级 schema 时只改这里，勿改已冻结旧版本。
 typealias ClipboardItem = SixOneSchemaV8.ClipboardItem
 typealias ClipboardCollection = SixOneSchemaV8.ClipboardCollection

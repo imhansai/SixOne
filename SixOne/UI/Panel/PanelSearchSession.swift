@@ -1,4 +1,3 @@
-//
 //  PanelSearchSession.swift
 //  SixOne
 //  搜索词到库查询的链路：输入防抖落库，Esc 清空与面板唤出立即生效。
@@ -58,6 +57,19 @@ final class PanelSearchSession {
 
     func cancelPendingWork() {
         debouncer.cancel()
+    }
+
+    /// 回列表：清搜索与筛选，作废未落定输入与定位，一次落库；返回是否启动了整窗加载。
+    @discardableResult
+    func resetToHistoryList() -> Bool {
+        debouncer.cancel()
+        searchState.text = ""
+        navigationState.clearPendingLocate()
+        let query = HistoryQuery(text: "", filter: .none)
+        guard !store.matches(query) else { return false }
+        resetNavigationForQueryChange(preserveLocate: false)
+        store.setQuery(query)
+        return true
     }
 
     /// 查询词与当前一致时不动列表；清空后的 onChange 会再走一遍。

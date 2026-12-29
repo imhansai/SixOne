@@ -1,8 +1,6 @@
-//
 //  RowIconViews.swift
 //  SixOne
 //  行首图标与来源角标：历史列表与文件组列表共用。
-//
 
 import AppKit
 import SwiftUI
@@ -65,7 +63,6 @@ private struct RowSourceBadge: View {
 }
 
 extension View {
-    /// 叠加右下角来源角标。
     func rowSourceBadge(_ bundleIdentifier: String?) -> some View {
         overlay(alignment: .bottomTrailing) {
             RowSourceBadge(bundleIdentifier: bundleIdentifier)

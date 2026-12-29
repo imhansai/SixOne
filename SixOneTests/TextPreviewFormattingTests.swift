@@ -1,4 +1,3 @@
-//
 //  TextPreviewFormattingTests.swift
 //  SixOneTests
 //  文本预览默认纯文本，开「显示格式」或进编辑态才装回原始 RTF。

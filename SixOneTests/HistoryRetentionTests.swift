@@ -1,4 +1,3 @@
-//
 //  HistoryRetentionTests.swift
 //  SixOneTests
 
@@ -122,21 +121,46 @@ struct HistoryRetentionTests {
         #expect(harness.recorder.events.contains(.trimmed))
     }
 
-    @Test("清空历史保留置顶条目")
-    func clearAllKeepsPinned() async throws {
+    @Test("已分组条目即使过期也不裁剪")
+    func keepsGroupedEvenWhenExpired() async throws {
+        let harness = try ClipboardHarness(retention: .oneMonth)
+        harness.pasteboard.simulateCopy(text: "grouped")
+        await harness.pollAndWait()
+        harness.pasteboard.simulateCopy(text: "expired")
+        await harness.pollAndWait()
+
+        let grouped = try #require(harness.itemsNewestFirst().first { $0.text == "grouped" })
+        grouped.lastActivityAt = Date().addingTimeInterval(-40 * 24 * 3600)
+        grouped.collectionID = UUID()
+        let expired = try #require(harness.itemsNewestFirst().first { $0.text == "expired" })
+        expired.lastActivityAt = Date().addingTimeInterval(-40 * 24 * 3600)
+        try harness.context.save()
+
+        await harness.manager.performMaintenance()
+
+        #expect(harness.itemsNewestFirst().map(\.text) == ["grouped"])
+        #expect(harness.recorder.events.contains(.trimmed))
+    }
+
+    @Test("清空历史保留置顶与已分组条目")
+    func clearAllKeepsPinnedAndGrouped() async throws {
         let harness = try ClipboardHarness(retention: .unlimited)
         harness.pasteboard.simulateCopy(text: "pinned")
+        await harness.pollAndWait()
+        harness.pasteboard.simulateCopy(text: "grouped")
         await harness.pollAndWait()
         harness.pasteboard.simulateCopy(text: "plain")
         await harness.pollAndWait()
 
         let pinned = try #require(harness.itemsNewestFirst().first { $0.text == "pinned" })
         pinned.pinnedAt = Date()
+        let grouped = try #require(harness.itemsNewestFirst().first { $0.text == "grouped" })
+        grouped.collectionID = UUID()
         try harness.context.save()
 
         await harness.manager.clearAll()
 
-        #expect(harness.itemsNewestFirst().map(\.text) == ["pinned"])
+        #expect(Set(harness.itemsNewestFirst().map(\.text)) == Set(["pinned", "grouped"]))
         #expect(harness.recorder.events.last == .cleared)
     }
 

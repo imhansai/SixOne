@@ -1,9 +1,6 @@
-//
 //  TextPreviewLimit.swift
 //  SixOne
-//
 //  文本预览的渲染上限；超出的正文仍完整保存在条目里，只影响显示。
-//
 
 import Foundation
 

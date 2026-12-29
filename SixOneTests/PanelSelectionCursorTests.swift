@@ -1,4 +1,3 @@
-//
 //  PanelSelectionCursorTests.swift
 //  SixOneTests
 
@@ -6,7 +5,7 @@ import Foundation
 import Testing
 @testable import SixOne
 
-/// 选中移动与预览跟随；预览切不过去时必须回滚选中，避免界面错位。
+/// 选中移动与预览跟随；预览切不过去须回滚选中，避免错位。
 @Suite("列表选中游标")
 @MainActor
 struct PanelSelectionCursorTests {
@@ -51,7 +50,6 @@ struct PanelSelectionCursorTests {
         env.cursor.move(direction: 1)
         #expect(env.navigation.takePendingScrollCommands().isEmpty, "末行再按 ↓ 不该请求滚动")
 
-        // 已在端点时 ⌘↓ 仍须记录按键，供视图播放系统提示音。
         env.cursor.jumpToOldest()
         let commands = env.navigation.takePendingScrollCommands()
         #expect(commands.count == 1, "端点上的 ⌘↓ 应该请求一次")

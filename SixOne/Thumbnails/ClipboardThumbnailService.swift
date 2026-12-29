@@ -1,10 +1,6 @@
-//
 //  ClipboardThumbnailService.swift
 //  SixOne
-//
-//  缩略图生成：Quick Look 取图 + ImageIO 编码。纯计算、不碰库，
-//  可在后台线程调用（`nonisolated`），由调用方决定何时写回条目。
-//
+//  缩略图生成：Quick Look 取图 + ImageIO 编码；纯计算、不碰库，可在后台调用，由调用方决定写回时机。
 
 import AppKit
 import CoreGraphics
@@ -20,8 +16,7 @@ nonisolated enum ClipboardThumbnailService {
     /// 列表行缩略图的目标边长（像素）；列表显示 40pt，128 覆盖 2×/3× 屏。
     static let listThumbnailPixelSize: CGFloat = 128
 
-    /// 缩略图来源。Quick Look 只能按 URL 取图，所以剪贴板位图会先落一份临时文件；
-    /// 颜色没有文件、没有位图，直接画一个纯色块。
+    /// 缩略图来源；Quick Look 只能按 URL 取图，位图先落临时文件，颜色直接画色块。
     enum Source {
         case file(path: String, bookmark: Data?)
         case bitmap(Data)
@@ -43,13 +38,11 @@ nonisolated enum ClipboardThumbnailService {
             image = swatchImage(ofColorData: data, size: pixelSize)
         }
         guard let image else { return nil }
-        // HEIC 优先：体积远小于 PNG，且保留 iconMode 装饰的透明留白与投影
-        // （JPEG 没有 alpha 通道，会把透明区填成实色）；不可用时退回 PNG。
+        // HEIC 优先：体积小且保留 iconMode 透明投影（JPEG 无 alpha）；不可用退回 PNG。
         return encode(image, as: .heic, quality: 0.8) ?? encode(image, as: .png)
     }
 
-    /// 颜色条目的纯色缩略图：解出 sRGB 颜色后填满一个方块，透明底交由上层自行合成。
-    /// 与其它缩略图同尺寸，走同一条 HEIC/PNG 编码。
+    /// 颜色条目的纯色缩略图：sRGB 填满方块，透明底交上层合成；与其他缩略图同尺寸编码。
     private static func swatchImage(
         ofColorData data: Data,
         size: CGFloat = listThumbnailPixelSize,
@@ -83,10 +76,8 @@ nonisolated enum ClipboardThumbnailService {
         return await quickLookImage(at: url, size: size, scale: scale)
     }
 
-    /// Quick Look 取图。`iconMode` 让系统按文件图标的方式装饰缩略图（页面、卷角、圆角、
-    /// 投影），各类条目因此与系统文件图标同族；`.icon` 兜住没有内容预览的文件
-    /// （压缩包、文件夹、App），有内容预览时仍返回内容缩略图。
-    /// `size` 是点、`scale` 是屏倍率（实际位图 = size × scale）；列表行缩略图与文件组预览共用本方法。
+    /// `iconMode` 让系统按文件图标方式装饰（页面、卷角、圆角、投影），`.icon` 兜住无内容预览的文件。
+    /// `size` 为点、`scale` 为屏倍率（实际位图 = size × scale）；列表行缩略图与文件组预览共用。
     static func quickLookImage(
         at url: URL,
         size: CGFloat = 256,
@@ -108,8 +99,7 @@ nonisolated enum ClipboardThumbnailService {
         return image
     }
 
-    /// 剪贴板位图落成临时文件（扩展名取数据自身类型，粘贴板里是 PNG 或 TIFF），
-    /// 交给同一个 Quick Look 请求，用完即删。
+    /// 剪贴板位图落成临时文件（扩展名取数据自身类型），交给同一 Quick Look 请求，用完即删。
     private static func quickLookImage(atTemporaryCopyOf data: Data, pixelSize: CGFloat) async -> CGImage? {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("sixone-thumbnail-\(UUID().uuidString).\(PasteboardFormat.fileExtension(ofBitmap: data))")

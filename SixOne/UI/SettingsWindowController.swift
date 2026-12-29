@@ -1,7 +1,5 @@
-//
 //  SettingsWindowController.swift
 //  SixOne
-//
 
 import AppKit
 import SwiftUI
@@ -88,7 +86,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// 显示设置窗口并激活应用。
     func showSettings() {
         // 菜单先于常规身份就位，菜单栏出现时就是设置模式。
         onVisibilityChange(true)
@@ -129,7 +126,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
-    /// 固定为仅图标并关闭显示模式自定义。
     private func lockToolbarToIconOnly() {
         guard let toolbar = settingsWindow.toolbar else { return }
         toolbar.displayMode = .iconOnly
@@ -144,7 +140,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     }
 }
 
-/// 注入系统解析出的 locale。
 private struct SettingsRootView: View {
     let navigation: SettingsNavigation
     let settings: SettingsStore

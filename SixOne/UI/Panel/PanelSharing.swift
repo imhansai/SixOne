@@ -1,4 +1,3 @@
-//
 //  PanelSharing.swift
 //  SixOne
 //  面板分享：把条目或文件交给系统分享面板，并持有会话直到结束。
@@ -56,7 +55,6 @@ final class PanelSharing {
         present(files, relativeTo: anchorView.bounds, of: anchorView)
     }
 
-    /// 分享文件组里的单个文件。
     func sharePreviewedFile(at index: Int, of item: ClipboardItem, anchorView: NSView) {
         guard let file = manager.startScopedShareURL(for: item, fileAt: index) else {
             let name = item.allFilePaths.indices.contains(index)

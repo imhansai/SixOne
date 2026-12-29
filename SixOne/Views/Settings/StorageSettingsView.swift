@@ -1,9 +1,6 @@
-//
 //  StorageSettingsView.swift
 //  SixOne
-//
 //  设置 → 存储：历史概况（条数、占用空间）、存储上限、保留时长（整档滑块）与清空历史。
-//
 
 import AppKit
 import SwiftUI
@@ -31,7 +28,7 @@ struct StorageSettingsView: View {
             } header: {
                 Text("History")
             } footer: {
-                Text("Includes the history database and attachments; clearing history may not free disk space immediately. Images and rich text are trimmed oldest-first when they exceed the storage limit; the most recent item and pinned items are always kept.")
+                Text("Includes the history database and attachments; clearing history may not free disk space immediately. Images and rich text are trimmed oldest-first when they exceed the storage limit; the newest unpinned, ungrouped item is always kept, along with pinned and grouped items.")
             }
 
             Section {
@@ -109,7 +106,7 @@ struct StorageSettingsView: View {
         ConfirmationAlert.present(
             on: window,
             title: Localizer.string("Clear History?"),
-            message: Localizer.string("This deletes all unpinned clipboard history. Pinned items are kept. It cannot be undone."),
+            message: Localizer.string("This deletes all unpinned, ungrouped clipboard history. Pinned and grouped items are kept. It cannot be undone."),
             actionTitle: Localizer.string("Clear History"),
             onAction: {
                 Task {
@@ -121,7 +118,7 @@ struct StorageSettingsView: View {
         )
     }
 
-    /// 滑块绑定：写入取整映射回枚举；重复档位由 `SettingsStore` 判等挡掉落盘与裁剪。
+    /// 滑块绑定：取整映射回枚举；重复档位由 SettingsStore 判等，避免重复落盘与裁剪。
     private var retentionBinding: Binding<Double> {
         Binding(
             get: { Double(settings.historyRetention.rawValue) },

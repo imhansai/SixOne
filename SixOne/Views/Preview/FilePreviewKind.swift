@@ -1,4 +1,3 @@
-//
 //  FilePreviewKind.swift
 //  SixOne
 
@@ -25,7 +24,7 @@ enum FilePreviewKind {
             if type.conforms(to: .image) { return .image }
             if type.conforms(to: .html) { return .html }
             if type.conforms(to: .pdf) { return .pdf }
-            // 富文本按纯文本展示会是一堆控制字，交给系统渲染。
+            // 富文本按纯文本会显示控制字，交给系统渲染。
             if type.conforms(to: .rtf) || type.conforms(to: .rtfd) { return .quickLook }
             if type.conforms(to: .text) { return .text }
         }

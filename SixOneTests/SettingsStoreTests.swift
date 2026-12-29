@@ -1,4 +1,3 @@
-//
 //  SettingsStoreTests.swift
 //  SixOneTests
 
@@ -26,6 +25,7 @@ struct SettingsStoreTests {
             "com.apple.Passwords", "com.apple.keychainaccess",
         ])
         #expect(store.recordsUniversalClipboard == false)
+        #expect(store.returnsToHistoryListOnNewCopy == true)
     }
 
     @Test("读：非法值一律回落默认，不崩")
@@ -135,6 +135,21 @@ struct SettingsStoreTests {
 
         let writesAfterFirst = storage.setCount
         store.recordsUniversalClipboard = true
+        #expect(storage.setCount == writesAfterFirst)
+    }
+
+    @Test("有新复制回到历史列表默认开启；关闭后落盘并读回")
+    func persistsReturnsToHistoryListSetting() {
+        let (store, storage) = makeStore()
+        #expect(store.returnsToHistoryListOnNewCopy)
+
+        store.returnsToHistoryListOnNewCopy = false
+
+        #expect(storage.object(forKey: "panelReturnsToHistoryListOnNewCopy") as? Bool == false)
+        #expect(SettingsStore(storage: storage).returnsToHistoryListOnNewCopy == false)
+
+        let writesAfterFirst = storage.setCount
+        store.returnsToHistoryListOnNewCopy = false
         #expect(storage.setCount == writesAfterFirst)
     }
 

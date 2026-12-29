@@ -1,8 +1,6 @@
-//
 //  TransientFeedback.swift
 //  SixOne
 //  短暂反馈的计时器：新调度取消旧调度，视图离开时统一收尾。
-//
 
 import Foundation
 

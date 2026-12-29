@@ -1,8 +1,6 @@
-//
 //  PanelMenuCommandTableTests.swift
 //  SixOneTests
 //  命令表是菜单项、校验与键位 fallback 的共同来源；漏项或写歪在这里报。
-//
 
 import AppKit
 import Testing

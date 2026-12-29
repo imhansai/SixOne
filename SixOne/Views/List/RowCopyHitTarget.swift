@@ -1,9 +1,6 @@
-//
 //  RowCopyHitTarget.swift
 //  SixOne
-//
 //  复制按钮命中目标：盖在行宿主之上的透明视图，只收普通左键，其余放行给宿主。
-//
 
 import AppKit
 import SwiftUI

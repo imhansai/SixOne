@@ -1,9 +1,6 @@
-//
 //  HistoryStorageStats.swift
 //  SixOne
-//
-//  存储页概况：历史条数与库目录磁盘占用；内存库没有占用，空间为 nil。
-//
+//  存储页概况：历史条数与库目录占用；内存库无占用，空间为 nil。
 
 import Foundation
 import os
@@ -35,7 +32,6 @@ nonisolated struct HistoryStorageStats: Equatable, Sendable {
 nonisolated enum HistoryStorageStatsReader {
     private static let logger = AppLog.logger("Persistence")
 
-    /// 读取一次；计数与遍历并行。
     static func read(container: ModelContainer) async -> HistoryStorageStats {
         let storeURL = diskStoreURL(for: container)
         async let itemCount = countItems(in: container)

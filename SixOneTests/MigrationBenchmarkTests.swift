@@ -1,8 +1,6 @@
-//
 //  MigrationBenchmarkTests.swift
 //  SixOneTests
 //  默认跳过；写入 /tmp/sixone-benchmark 或 .benchmark-history 后跑大库升级基准。
-//
 
 import AppKit
 import Foundation
@@ -13,7 +11,7 @@ import Testing
 @Suite("迁移规模基准")
 @MainActor
 struct MigrationBenchmarkTests {
-    /// 迁移基准最多用 5 万条，避免开关设成 20 万时把两套库都写一遍。
+    /// 迁移基准最多 5 万条，避免开关设成 20 万时两套库都写一遍。
     private static let maxItems = 50_000
     private static let docThumbnail = Data(repeating: 0xAA, count: 600)
     private static let photoThumbnail = Data(repeating: 0xBB, count: 4_000)

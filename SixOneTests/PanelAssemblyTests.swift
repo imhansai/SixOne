@@ -1,4 +1,3 @@
-//
 //  PanelAssemblyTests.swift
 //  SixOneTests
 
@@ -16,7 +15,7 @@ struct PanelAssemblyTests {
         let assembly = try makeAssembly()
         #expect(assembly.manager.events === assembly.events)
 
-        // 发事件后直接等事件链与它挂起的加载落定，避免用超时猜异步时点。
+        // 发事件后等事件链及其挂起的加载落定，避免用超时猜异步时点。
         let revisionBefore = assembly.store.dataRevision
         assembly.events.post(.inserted(id: UUID()))
         await assembly.store.waitForPendingEvents()

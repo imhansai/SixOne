@@ -1,9 +1,6 @@
-//
 //  ScrollerFlashProbe.swift
 //  SixOneTests
-//
 //  统计 `flashScrollers()` 调用次数，验证程序化滚动确实点亮了系统滚动条。
-//
 
 import AppKit
 import ObjectiveC.runtime

@@ -1,4 +1,3 @@
-//
 //  PreviewMovieSize.swift
 //  SixOne
 //  影片预览比例：只读元数据，按画面比例摆放视图以避免黑边。

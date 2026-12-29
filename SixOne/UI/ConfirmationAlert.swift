@@ -1,9 +1,6 @@
-//
 //  ConfirmationAlert.swift
 //  SixOne
-//
 //  原生 NSAlert 确认框的薄封装：只管文案、按钮与回调，布局和焦点交给系统。
-//
 
 import AppKit
 

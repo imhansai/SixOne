@@ -1,4 +1,3 @@
-//
 //  MenuKeyEquivalentIndexTests.swift
 //  SixOneTests
 //  命令键 fallback 只认主菜单：菜单里有的能查到，没有的查不到。

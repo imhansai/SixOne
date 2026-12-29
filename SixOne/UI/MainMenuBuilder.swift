@@ -1,9 +1,6 @@
-//
 //  MainMenuBuilder.swift
 //  SixOne
-//
 //  主菜单只构建一次：面板模式隐藏应用级命令，设置模式隐藏面板专用命令。
-//
 
 import AppKit
 
@@ -11,7 +8,6 @@ import AppKit
     func openSettingsFromMenu(_ sender: Any?)
 }
 
-/// 常驻主菜单，以及按模式收起的菜单项。
 struct BuiltMainMenu {
     let menu: NSMenu
     let servicesMenu: NSMenu

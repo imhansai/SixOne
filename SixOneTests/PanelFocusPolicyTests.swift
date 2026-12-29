@@ -1,4 +1,3 @@
-//
 //  PanelFocusPolicyTests.swift
 //  SixOneTests
 
@@ -53,12 +52,23 @@ struct PanelFocusPolicyTests {
         }))
     }
 
-    @Test("系统筛选 popover 打开但应用切走：面板照样收起")
+    @Test("系统筛选 popover 打开且本应用仍有 key 窗口（快捷键 key thief）：不收起")
+    func filterPopoverKeepsKeyThiefPanel() {
+        #expect(!PanelFocusPolicy.shouldHide(snapshot {
+            $0.isFilterPopoverPresented = true
+            $0.isAppFrontmost = false
+            $0.isPanelKeyWindow = false
+            $0.hasKeyWindow = true
+        }))
+    }
+
+    @Test("系统筛选 popover 打开但应用切走、本应用不再有 key 窗口：面板照样收起")
     func filterPopoverDoesNotFollowOtherApp() {
         #expect(PanelFocusPolicy.shouldHide(snapshot {
             $0.isFilterPopoverPresented = true
             $0.isAppFrontmost = false
             $0.isPanelKeyWindow = false
+            $0.hasKeyWindow = false
         }))
     }
 
@@ -78,6 +88,25 @@ struct PanelFocusPolicyTests {
         #expect(!PanelFocusPolicy.shouldHide(snapshot {
             $0.isAppFrontmost = true
             $0.isPanelKeyWindow = true
+        }))
+    }
+
+    @Test("快捷键唤出时应用不在最前、面板作为 key thief 握有键盘焦点：不收起")
+    func keyThiefPanelKeepsPanel() {
+        #expect(!PanelFocusPolicy.shouldHide(snapshot {
+            $0.isAppFrontmost = false
+            $0.isPanelKeyWindow = true
+            $0.hasKeyWindow = true
+        }))
+    }
+
+    @Test("key thief 面板仍会为面板外的主动点击收起")
+    func keyThiefPanelHidesOnOutsideClick() {
+        #expect(PanelFocusPolicy.shouldHide(snapshot {
+            $0.isAppFrontmost = false
+            $0.isPanelKeyWindow = true
+            $0.hasKeyWindow = true
+            $0.clickedOutside = true
         }))
     }
 

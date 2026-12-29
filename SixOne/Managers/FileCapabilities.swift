@@ -1,9 +1,6 @@
-//
 //  FileCapabilities.swift
 //  SixOne
-//
 //  菜单命令的文件能力结论与探测输入：纯值，可跨线程。
-//
 
 import Foundation
 

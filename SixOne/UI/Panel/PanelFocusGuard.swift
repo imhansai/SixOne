@@ -1,9 +1,6 @@
-//
 //  PanelFocusGuard.swift
 //  SixOne
-//
 //  焦点离开后的收起判定：采集现场、交给 `PanelFocusPolicy`，延后一拍再执行。
-//
 
 import AppKit
 
@@ -94,7 +91,7 @@ final class PanelFocusGuard {
             clickedOutside: clickedOutside,
             isFilterPopoverPresented: filterState.isPresented,
             isSystemHelperFrontmost: isSystemHelperFrontmost,
-            hasKeyWindow: NSApp.keyWindow != nil
+            hasKeyWindow: NSApp.keyWindow != nil || NSApp.windows.contains(where: \.isKeyWindow)
         )
     }
 }

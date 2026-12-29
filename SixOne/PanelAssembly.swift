@@ -1,4 +1,3 @@
-//
 //  PanelAssembly.swift
 //  SixOne
 
@@ -30,7 +29,8 @@ struct PanelAssembly {
             manager: manager,
             store: store,
             caches: caches,
-            collections: collections
+            collections: collections,
+            settings: settings
         )
         manager.canRunMaintenance = { [weak context] in !(context?.panelState.isVisible ?? false) }
 

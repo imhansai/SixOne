@@ -1,4 +1,3 @@
-//
 //  PasteboardColorFormatTests.swift
 //  SixOneTests
 //  颜色字节形态：库存归档本体，写回走 `setPropertyList`，否则别家应用会崩。
@@ -118,9 +117,9 @@ struct PasteboardColorFormatTests {
         let wrong = NSPasteboardItem()
         wrong.setData(archive, forType: .color)
 
-        // 标准读法要 NSData，字典交给 NSColor 会崩（实测），故只钉拿不到 NSData。
+        // 标准读法要 NSData，字典交给 NSColor 会崩，故只钉拿不到 NSData。
         #expect(wrong.propertyList(forType: .color) as? Data == nil)
-        // 自身读法仍须认裸归档：外部应用与 3.0.0 前入库的字节都可能长这样。
+        // 自身读法须认裸归档：外部应用与 3.0.0 前入库的字节都可能如此。
         let raw = try #require(wrong.data(forType: .color))
         #expect(PasteboardFormat.hexString(ofColorData: raw) == "#3366CC")
     }

@@ -1,8 +1,6 @@
-//
 //  HistoryListCoordinator.swift
 //  SixOne
 //  列表会话协调：选中、预览关闭收尾、置顶揭示与复制反馈。
-//
 
 import SwiftUI
 

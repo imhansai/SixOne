@@ -1,4 +1,3 @@
-//
 //  TextFilePreview.swift
 //  SixOne
 

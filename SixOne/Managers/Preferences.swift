@@ -1,9 +1,6 @@
-//
 //  Preferences.swift
 //  SixOne
-//
 //  配置读写门面：保留既有 UserDefaults key，设置与快捷键共用一套存储口。
-//
 
 import Foundation
 
@@ -27,6 +24,7 @@ final class Preferences {
         static let storageLimit = "historyStorageLimit"
         static let ignoredApps = "privacyIgnoredApps"
         static let recordsUniversalClipboard = "privacyRecordsUniversalClipboard"
+        static let returnsToHistoryListOnNewCopy = "panelReturnsToHistoryListOnNewCopy"
         static let hotKeyConfigured = "globalHotKeyConfigured"
         static let hotKeyCode = "globalHotKeyCode"
         static let hotKeyModifiers = "globalHotKeyModifiers"
@@ -35,6 +33,7 @@ final class Preferences {
     static let defaultRetention: HistoryRetention = .threeMonths
     static let defaultStorageLimit: HistoryStorageLimit = .gigabytes2
     static let defaultRecordsUniversalClipboard = false
+    static let defaultReturnsToHistoryListOnNewCopy = true
 
     private let storage: SettingsStorage
 
@@ -74,6 +73,17 @@ final class Preferences {
         }
         set {
             storage.set(newValue, forKey: Key.recordsUniversalClipboard)
+        }
+    }
+
+    /// 有新复制时唤出回列表；默认开启。
+    var returnsToHistoryListOnNewCopy: Bool {
+        get {
+            storage.object(forKey: Key.returnsToHistoryListOnNewCopy) as? Bool
+                ?? Self.defaultReturnsToHistoryListOnNewCopy
+        }
+        set {
+            storage.set(newValue, forKey: Key.returnsToHistoryListOnNewCopy)
         }
     }
 

@@ -71,11 +71,11 @@ The app's whole entitlement list is five entries, each with a stated reason:
 
 **How files are reached without folder entitlements.** SixOne requests no blanket access to Downloads, Movies, Music, or Pictures. A copied file arrives with a sandbox extension granted by the app that put it on the pasteboard, which lets SixOne read exactly the files you copied. Each path is then pinned as a **read-only security-scoped bookmark** (at most 100 per copy, since creating one is synchronous I/O) so access survives a restart or a move; when a bookmark cannot be resolved the app falls back to the original path, and an unreachable file simply shows as unavailable rather than being guessed at.
 
-## 4. Accessibility permission
+## 4. Paste permission (Accessibility / System & App Protection Override)
 
-SixOne asks for Accessibility for exactly one purpose: **synthesizing a single `⌘V` into the app you were using before the panel opened**.
+SixOne asks for the paste permission for exactly one purpose: **synthesizing a single `⌘V` into the app you were using before the panel opened**. Before macOS 27.3 this was the Accessibility permission in System Settings; from 27.3 it lives under System & App Protection Override and requires adding SixOne with “Override System Protections” for full access (“Choose Apps” is scoped and cannot simulate the keystroke).
 
-The app does **not** use `AXUIElement` to read other apps' interfaces, does not use Apple Events or AppleScript, and does not observe your keystrokes. The permission is used for status checks, one short-lived event tap created and destroyed immediately, and that one synthesized keystroke. Without it everything else still works: you can copy items back to the clipboard and paste manually.
+The app does **not** use `AXUIElement` to read other apps' interfaces, does not use Apple Events or AppleScript, and does not observe your keystrokes. The permission is used only for status checks and for posting that one synthesized keystroke when pasting. Without it everything else still works: you can copy items back to the clipboard and paste manually.
 
 ## 5. Retention and deletion
 

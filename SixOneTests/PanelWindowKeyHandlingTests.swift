@@ -1,4 +1,3 @@
-//
 //  PanelWindowKeyHandlingTests.swift
 //  SixOneTests
 

@@ -1,4 +1,3 @@
-//
 //  PanelWindowFactory.swift
 //  SixOne
 //  面板窗口搭建：无边框浮窗 + 玻璃层 + SwiftUI 宿主。

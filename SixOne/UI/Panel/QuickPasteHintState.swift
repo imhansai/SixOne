@@ -1,8 +1,6 @@
-//
 //  QuickPasteHintState.swift
 //  SixOne
 //  按住 ⌘ / ⌘⇧ 时在完整可见行上显示快速粘贴编号；延时避开常用命令键的闪现。
-//
 
 import AppKit
 import Observation

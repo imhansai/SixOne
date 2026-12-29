@@ -1,4 +1,3 @@
-//
 //  GroupListScrollTests.swift
 //  SixOneTests
 //  组内列表按「行 + 上下留白」最小滚动，两端由文档边界钳住。

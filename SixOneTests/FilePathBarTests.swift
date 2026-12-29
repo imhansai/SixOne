@@ -1,8 +1,6 @@
-//
 //  FilePathBarTests.swift
 //  SixOneTests
 //  预览路径行：横向滚动与显示时机。
-//
 
 import AppKit
 import SwiftUI

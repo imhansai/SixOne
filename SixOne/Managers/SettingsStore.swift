@@ -1,4 +1,3 @@
-//
 //  SettingsStore.swift
 //  SixOne
 
@@ -159,6 +158,14 @@ final class SettingsStore {
         }
     }
 
+    /// 有新复制时唤出回列表（关预览、清搜索与筛选）。
+    var returnsToHistoryListOnNewCopy: Bool {
+        didSet {
+            guard returnsToHistoryListOnNewCopy != oldValue else { return }
+            preferences.returnsToHistoryListOnNewCopy = returnsToHistoryListOnNewCopy
+        }
+    }
+
     convenience init(storage: SettingsStorage = UserDefaults.standard) {
         self.init(preferences: Preferences(storage: storage))
     }
@@ -169,6 +176,7 @@ final class SettingsStore {
         storageLimit = preferences.storageLimit
         ignoredApps = Self.loadIgnoredApps(from: preferences)
         recordsUniversalClipboard = preferences.recordsUniversalClipboard
+        returnsToHistoryListOnNewCopy = preferences.returnsToHistoryListOnNewCopy
     }
 
     private static func loadIgnoredApps(from preferences: Preferences) -> [IgnoredApplication] {

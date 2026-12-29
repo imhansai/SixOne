@@ -1,4 +1,3 @@
-//
 //  GroupFileDragTests.swift
 //  SixOneTests
 //  文件组预览列表：单文件行拖出资格与落定回调。

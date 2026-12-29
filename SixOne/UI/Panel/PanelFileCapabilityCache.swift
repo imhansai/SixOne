@@ -1,9 +1,6 @@
-//
 //  PanelFileCapabilityCache.swift
 //  SixOne
-//
 //  菜单校验用的文件能力缓存：只读，解析在后台，冷启动用乐观值。
-//
 
 import AppKit
 import Foundation

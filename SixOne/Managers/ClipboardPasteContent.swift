@@ -1,8 +1,6 @@
-//
 //  ClipboardPasteContent.swift
 //  SixOne
 //  条目 → 粘贴板载荷；复制与拖拽共用，文件作用域由调用方释放。
-//
 
 import AppKit
 

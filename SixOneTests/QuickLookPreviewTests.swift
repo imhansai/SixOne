@@ -1,4 +1,3 @@
-//
 //  QuickLookPreviewTests.swift
 //  SixOneTests
 

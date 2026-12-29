@@ -1,9 +1,6 @@
-//
 //  RowMenuBuilder.swift
 //  SixOne
-//
 //  历史列表的行右键菜单：把 `ItemCommand` 的布局渲染成 NSMenu。
-//
 
 import AppKit
 
@@ -47,7 +44,6 @@ struct RowMenuBuilder {
         return menu
     }
 
-    /// 顺序、标题、快捷键都在 `ItemCommand` 里，这里只渲染。
     private func menuItems(for row: HistoryRow, anchor: RowInteractionHost.HostView) -> [NSMenuItem] {
         let capabilities = resolvedCapabilities(for: row)
         let canReveal = (row.kind == .file || row.kind == .image) && capabilities.canReveal

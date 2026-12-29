@@ -1,4 +1,3 @@
-//
 //  FileGroupThumbnailCache.swift
 //  SixOne
 

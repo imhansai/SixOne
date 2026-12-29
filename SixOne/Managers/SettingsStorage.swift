@@ -1,4 +1,3 @@
-//
 //  SettingsStorage.swift
 //  SixOne
 

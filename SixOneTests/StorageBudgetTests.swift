@@ -1,8 +1,6 @@
-//
 //  StorageBudgetTests.swift
 //  SixOneTests
-//  外部存储预算：只删能真正释放磁盘的条目，且永远保留最新一条。
-//
+//  外部存储预算：只删能真正释放磁盘的未置顶且未分组条目，且永远保留最新一条可裁剪条目。
 
 import Foundation
 import SwiftData
@@ -106,8 +104,47 @@ struct StorageBudgetTests {
         #expect(fixture.remainingCount == 2)
         #expect(fixture.contains(id: pinnedID))
         #expect(
-            fixture.contains(id: fixture.newestUnpinnedID),
+            fixture.contains(id: fixture.newestEligibleID),
             "最新未置顶条目被误删了"
+        )
+    }
+
+    @Test("已分组条目不参与外部存储预算裁剪")
+    func keepsGroupedRowsOutOfBudgetTrim() async throws {
+        let fixture = try BudgetFixture(
+            imageCount: 5,
+            textCount: 0,
+            byteBudget: 0,
+            groupedIndex: 0
+        )
+
+        let result = await fixture.trim()
+        let groupedID = try #require(fixture.groupedID)
+
+        #expect(result.deletedCount == 3)
+        #expect(fixture.remainingCount == 2)
+        #expect(fixture.contains(id: groupedID))
+        #expect(fixture.contains(id: fixture.newestEligibleID))
+    }
+
+    @Test("最新条目恰好已分组时，仍保留最新一条未置顶且未分组条目")
+    func keepsNewestEligibleWhenNewestIsGrouped() async throws {
+        let fixture = try BudgetFixture(
+            imageCount: 5,
+            textCount: 0,
+            byteBudget: 200,
+            groupedIndex: 4
+        )
+
+        let result = await fixture.trim()
+        let groupedID = try #require(fixture.groupedID)
+
+        #expect(result.deletedCount == 3)
+        #expect(fixture.remainingCount == 2)
+        #expect(fixture.contains(id: groupedID))
+        #expect(
+            fixture.contains(id: fixture.newestEligibleID),
+            "最新未置顶且未分组条目被误删了"
         )
     }
 }
@@ -118,15 +155,17 @@ private struct BudgetFixture {
     let context: ModelContext
     let maintenance: HistoryMaintenance
     let newestID: UUID
-    let newestUnpinnedID: UUID
+    let newestEligibleID: UUID
     let pinnedID: UUID?
+    let groupedID: UUID?
     let byteBudget: Int64?
 
     init(
         imageCount: Int,
         textCount: Int,
         byteBudget: Int64?,
-        pinnedIndex: Int? = nil
+        pinnedIndex: Int? = nil,
+        groupedIndex: Int? = nil
     ) throws {
         let schema = Schema([ClipboardItem.self])
         let container = try ModelContainer(
@@ -136,15 +175,19 @@ private struct BudgetFixture {
         let context = container.mainContext
 
         var newestID = UUID()
-        var newestUnpinnedID = UUID()
+        var newestEligibleID = UUID()
         var pinnedID: UUID?
+        var groupedID: UUID?
         for index in 0..<imageCount {
             let item = ClipboardItem(kind: .image, imageData: Data([UInt8(index % 256)]))
             if index == pinnedIndex {
                 item.pinnedAt = Date()
                 pinnedID = item.id
+            } else if index == groupedIndex {
+                item.collectionID = UUID()
+                groupedID = item.id
             } else {
-                newestUnpinnedID = item.id
+                newestEligibleID = item.id
             }
             context.insert(item)
             newestID = item.id
@@ -159,8 +202,9 @@ private struct BudgetFixture {
         self.container = container
         self.context = context
         self.newestID = newestID
-        self.newestUnpinnedID = newestUnpinnedID
+        self.newestEligibleID = newestEligibleID
         self.pinnedID = pinnedID
+        self.groupedID = groupedID
         self.byteBudget = byteBudget
         self.maintenance = HistoryMaintenance(
             container: container,

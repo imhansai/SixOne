@@ -1,9 +1,6 @@
-//
 //  MenuKeyEquivalentIndex.swift
 //  SixOne
-//
 //  面板 nonactivating 时的命令键 fallback：从主菜单 key equivalent 建索引，重新校验后派发。
-//
 
 import AppKit
 

@@ -1,8 +1,6 @@
-//
 //  AppLanguage.swift
 //  SixOne
 //  应用支持的界面语言；最终语言由 macOS（含按 App 语言设置）在启动时解析。
-//
 
 import Foundation
 

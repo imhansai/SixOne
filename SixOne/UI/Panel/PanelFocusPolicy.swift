@@ -1,4 +1,3 @@
-//
 //  PanelFocusPolicy.swift
 //  SixOne
 //  「焦点变化后面板该不该收起」的纯函数判定。
@@ -30,10 +29,13 @@ nonisolated enum PanelFocusPolicy {
         if snapshot.isSharing { return false }
         if snapshot.isDragging { return false }
         if snapshot.hasAttachedSheet { return false }
-        // popover 成为 key 不算焦点离开；应用真的切走时仍然收起。
-        if snapshot.isFilterPopoverPresented, snapshot.isAppFrontmost { return false }
+        // popover 是本应用的 key 窗口就不算焦点离开；应用真的切走、本应用没有 key 窗口时仍然收起。
+        if snapshot.isFilterPopoverPresented, snapshot.isAppFrontmost || snapshot.hasKeyWindow {
+            return false
+        }
         if snapshot.isPressingStatusItem { return false }
-        if snapshot.isAppFrontmost, snapshot.isPanelKeyWindow { return false }
+        // 快捷键唤出的非激活面板可以是 key thief：应用不在最前但面板仍握着键盘焦点。
+        if snapshot.isPanelKeyWindow, !snapshot.clickedOutside { return false }
         if snapshot.isTextAuxiliaryPanelKey { return false }
         if snapshot.hasApplicationSheet { return false }
         // 编辑中系统辅助进程（自动填充、Touch ID）抢前台不算切走；用户主动点外面才算。

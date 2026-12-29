@@ -1,4 +1,3 @@
-//
 //  RowHitPolicyTests.swift
 //  SixOneTests
 

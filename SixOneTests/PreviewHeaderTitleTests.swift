@@ -1,8 +1,6 @@
-//
 //  PreviewHeaderTitleTests.swift
 //  SixOneTests
 //  预览主标题：各类型取内容身份。
-//
 
 import AppKit
 import Testing

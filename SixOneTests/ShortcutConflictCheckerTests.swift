@@ -1,4 +1,3 @@
-//
 //  ShortcutConflictCheckerTests.swift
 //  SixOneTests
 

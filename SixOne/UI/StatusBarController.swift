@@ -1,7 +1,5 @@
-//
 //  StatusBarController.swift
 //  SixOne
-//
 
 import AppKit
 

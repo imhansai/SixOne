@@ -1,8 +1,6 @@
-//
 //  ListRowShell.swift
 //  SixOne
 //  历史列表与文件组列表共用的行壳：几何、选中底色、复制命中与交互宿主。
-//
 
 import AppKit
 import SwiftUI

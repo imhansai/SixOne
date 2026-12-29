@@ -1,8 +1,6 @@
-//
 //  ActiveFilterBarTests.swift
 //  SixOneTests
 //  活跃筛选条装配：无条件时不占位，有条件时横向滚动、滚轮可横移。
-//
 
 import AppKit
 import SwiftUI
@@ -94,7 +92,6 @@ struct ActiveFilterBarTests {
             "滚轮向下没有把内容向左挪"
         )
 
-        // 滚回最左端。
         #expect(bridge.scrollHorizontally(
             in: scrollView,
             verticalDelta: 1,

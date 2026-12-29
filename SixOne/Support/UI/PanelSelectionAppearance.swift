@@ -1,8 +1,6 @@
-//
 //  PanelSelectionAppearance.swift
 //  SixOne
 //  面板内选择态的统一颜色；列表行与筛选 chip 共用。
-//
 
 import SwiftUI
 

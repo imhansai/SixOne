@@ -1,4 +1,3 @@
-//
 //  ClipboardManagerLifetimeTests.swift
 //  SixOneTests
 //  容器须由管理器持有：context 不持有容器，容器释放后再取数会崩在 SwiftData。

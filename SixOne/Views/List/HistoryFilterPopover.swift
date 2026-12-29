@@ -1,9 +1,6 @@
-//
 //  HistoryFilterPopover.swift
 //  SixOne
-//
 //  顶栏筛选按钮的系统 popover 内容：类型 / 来源 / 分组 / 日期四区，区内多选、区间组合。
-//
 
 import AppKit
 import SwiftUI

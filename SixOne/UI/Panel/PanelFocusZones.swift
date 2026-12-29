@@ -1,4 +1,3 @@
-//
 //  PanelFocusZones.swift
 //  SixOne
 //  面板内的 Tab 循环：搜索框 ↔ 筛选 ↔ 更多操作 ↔ 列表。
@@ -32,7 +31,6 @@ final class PanelFocusZones {
         self.isFullKeyboardAccessEnabled = isFullKeyboardAccessEnabled
     }
 
-    /// Tab 前进一格；Shift+Tab 后退一格。
     func cycle(backwards: Bool) {
         switch (current, backwards, isFullKeyboardAccessEnabled()) {
         case (.search, true, _):

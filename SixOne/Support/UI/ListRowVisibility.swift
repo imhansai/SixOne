@@ -1,9 +1,6 @@
-//
 //  ListRowVisibility.swift
 //  SixOne
-//
 //  历史列表与文件组列表共用的完整可见行判定。
-//
 
 import AppKit
 

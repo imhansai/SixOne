@@ -1,9 +1,6 @@
-//
 //  ClipboardFileAccess.swift
 //  SixOne
-//
-//  条目关联文件的解析与导出：bookmark 优先、原路径兜底、过期回写，图片与文本另存临时文件。
-//
+//  条目关联文件解析与导出：bookmark 优先、原路径兜底、过期回写，图片/文本另存临时文件。
 
 import Foundation
 import os
@@ -17,7 +14,7 @@ final class ClipboardFileAccess {
 
     // MARK: - 解析
 
-    /// 逐项解析关联文件的有效路径（与 `allFilePaths` 对应，失败为 nil），优先 bookmark；过期顺手回写。
+    /// 逐项解析路径（与 `allFilePaths` 对应，失败为 nil），优先 bookmark；过期顺手回写。
     func resolvedFileURLs(for item: ClipboardItem) -> [URL?] {
         guard item.kind == .file || item.kind == .image else { return [] }
         let paths = item.allFilePaths
@@ -53,7 +50,7 @@ final class ClipboardFileAccess {
         return resolved
     }
 
-    /// 单文件（含图片）解析并 start；过期顺手回写。
+    /// 单文件（含图片）解析并 start，过期顺手回写。
     func startScopedFileURL(for item: ClipboardItem) -> ScopedFileURL? {
         let resolved = SecurityScopedFileAccess.startScopedURL(
             bookmark: item.securityScopeBookmark,
@@ -122,8 +119,7 @@ final class ClipboardFileAccess {
 
     // MARK: - 打开 / 分享目标
 
-    /// 交给其他应用的文件 URL：图片优先源文件，否则把位图落成临时文件。
-    /// allowTemporaryCopy 为 false 时只解析真实存在的文件，菜单据此决定是否可用。
+    /// 交给其他应用的文件 URL：图片优先源文件，否则落成临时文件；allowTemporaryCopy 为 false 时只解析真实文件。
     func fileURL(for item: ClipboardItem, allowTemporaryCopy: Bool = true) -> URL? {
         switch item.kind {
         case .text:

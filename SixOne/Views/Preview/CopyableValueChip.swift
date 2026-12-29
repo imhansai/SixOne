@@ -1,9 +1,6 @@
-//
 //  CopyableValueChip.swift
 //  SixOne
-//
 //  预览里「点一下就复制」的值胶囊；复制反馈由调用方负责。
-//
 
 import SwiftUI
 

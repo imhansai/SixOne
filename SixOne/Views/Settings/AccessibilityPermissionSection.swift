@@ -1,9 +1,6 @@
-//
 //  AccessibilityPermissionSection.swift
 //  SixOne
-//
-//  通用设置页里的「辅助功能权限」小节：展示授权状态并提供一键申请入口。
-//
+//  通用设置页的粘贴权限小节：展示授权状态并提供申请入口。
 
 import SwiftUI
 
@@ -15,10 +12,25 @@ struct AccessibilityPermissionSection: View {
             hero
                 .padding(.vertical, 4)
         } header: {
-            Text("Accessibility Permission")
+            Text(verbatim: PasteAccessPermission.settingsPaneName)
+        } footer: {
+            footerNote
         }
         .onAppear {
             permission.refresh()
+        }
+    }
+
+    @ViewBuilder
+    private var footerNote: some View {
+        if PasteAccessPermission.usesProtectionOverride {
+            if permission.isLimited {
+                Text("SixOne only has limited access. In System Settings, turn on “Control Your Entire Mac and All Apps” for SixOne, or re-add it with “Override System Protections”.")
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if !permission.isAuthorized {
+                Text("Click “Open Settings”, add SixOne with +, then choose “Override System Protections”. “Choose Apps” is not enough to simulate ⌘V.")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -74,10 +86,17 @@ struct AccessibilityPermissionSection: View {
             Button {
                 permission.request()
             } label: {
-                badge(title: "Grant Permission", color: .orange)
+                badge(title: actionTitle, color: .orange)
             }
             .buttonStyle(.plain)
         }
+    }
+
+    private var actionTitle: LocalizedStringKey {
+        if PasteAccessPermission.usesProtectionOverride {
+            return permission.isLimited ? "Enable Full Access" : "Open Settings"
+        }
+        return "Grant Permission"
     }
 
     private func badge(title: LocalizedStringKey, color: Color) -> some View {

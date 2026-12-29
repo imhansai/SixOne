@@ -1,8 +1,6 @@
-//
 //  FileCapabilityTests.swift
 //  SixOneTests
 //  菜单文件能力：纯解析结果与缓存/后台探测行为。
-//
 
 import Foundation
 import Testing

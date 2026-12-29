@@ -1,4 +1,3 @@
-//
 //  RowClickGestureContinuityTests.swift
 //  SixOneTests
 //  行点击按按下时的条目落定（跨复用/重建），同 id 内容变化须原位刷新。

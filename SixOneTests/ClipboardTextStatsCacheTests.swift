@@ -1,8 +1,6 @@
-//
 //  ClipboardTextStatsCacheTests.swift
 //  SixOneTests
 //  文本统计：字符、词与行数的计数规则。
-//
 
 import Foundation
 import Testing

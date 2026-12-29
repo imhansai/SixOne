@@ -1,14 +1,12 @@
-//
 //  GeneralSettingsView.swift
 //  SixOne
-//
-//  设置 → 通用：开机自启、语言入口与辅助功能授权。
-//
+//  设置 → 通用：开机自启、新复制回列表、语言入口与粘贴权限。
 
 import AppKit
 import SwiftUI
 
 struct GeneralSettingsView: View {
+    let settings: SettingsStore
     private let language = RuntimeLanguage.shared
     @State private var launchAtLogin = LaunchAtLogin()
 
@@ -43,6 +41,23 @@ struct GeneralSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.red)
             }
+
+            HStack {
+                Text("Open History List on New Copy")
+                Spacer()
+                Toggle("Open History List on New Copy", isOn: Binding(
+                    get: { settings.returnsToHistoryListOnNewCopy },
+                    set: { settings.returnsToHistoryListOnNewCopy = $0 }
+                ))
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .frame(height: 26)
+            }
+
+            Text("When a new item is copied while the panel is hidden, reopening the panel returns to the history list and clears the previous preview, search, and filters.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             HStack {
                 Text("Language")

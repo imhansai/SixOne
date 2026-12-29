@@ -1,10 +1,6 @@
-//
 //  SixOneSchemaV3.swift
 //  SixOne
-//
-//  V3 已冻结：V3 在 V2 上给 `id` 加索引，并记录缩略图生成版本；不要再改这里的字段或索引。
-//  当前版本见 `SixOneSchemaV6`。
-//
+//  V3 已冻结：勿改字段/索引；当前版本见 `SixOneSchemaV8`。在 V2 上给 `id` 加索引并记录缩略图版本。
 
 import Foundation
 import SwiftData
@@ -14,52 +10,50 @@ nonisolated enum SixOneSchemaV3: VersionedSchema {
 
     static var models: [any PersistentModel.Type] { [ClipboardItem.self] }
 
-    /// `nonisolated` 让后台读路径直接读；少数成员标 `@MainActor`，因创建依赖有序 UUID 与 `Localizer`。
+    /// `nonisolated` 供后台直接读；创建依赖有序 UUID 与 `Localizer`，少数成员标 `@MainActor`。
     @Model
     nonisolated final class ClipboardItem {
-        /// 四个独立单列索引：`id` 供按 id 取数，`recencyID` 供倒序取窗，
-        /// `lastActivityAt` 供保留期裁剪，`contentKeySnapshot` 供去重等值查询。
-        /// 新增索引必须随版本迁移落地，否则既有库不会补上。
+        /// 单列索引：`id` 按 id 取数、`recencyID` 倒序取窗、`lastActivityAt` 保留期裁剪、
+        /// `contentKeySnapshot` 去重查询；新增索引须随迁移落地，否则旧库不补。
         #Index<ClipboardItem>([\.id], [\.recencyID], [\.lastActivityAt], [\.contentKeySnapshot])
 
         /// 稳定身份（UUIDv7）。
         var id: UUID
-        /// 排序键（UUIDv7）：创建时等于 id，触达时刷新。
+        /// 排序键（UUIDv7）：创建等于 id，触达时刷新。
         var recencyID: UUID
         var kindRaw: String
         var text: String?
-        /// RTF 富文本；外部存储避免拖慢主表与 WAL。
+        /// RTF 富文本；外部存储避免拖慢主表/WAL。
         @Attribute(.externalStorage) var attributedTextData: Data?
-        /// 单行化搜索快照：换行类字符换成空格，其余空白保留。
+        /// 单行搜索快照：换行替换为空格，其余空白保留。
         var searchText: String?
-        /// 位图原样数据；外部存储避免拖慢 WAL。
+        /// 位图原始数据；外部存储避免拖慢 WAL。
         @Attribute(.externalStorage) var imageData: Data?
         /// 列表缩略图，避免常驻原图。
         var thumbnailData: Data?
-        /// 缩略图生成版本；nil/旧版本会在列表显示时按当前尺寸重算。
+        /// 缩略图版本；nil/旧版本在列表显示时按当前尺寸重算。
         var thumbnailVersion: Int?
-        /// 单路径列；多文件条目恒等于 `filePaths.first`。
+        /// 单路径列；多文件条目恒为 `filePaths.first`。
         var filePath: String?
         var filePaths: [String]?
-        /// 文件条目的安全作用域 bookmark。
         var securityScopeBookmark: Data?
         var securityScopeBookmarks: Data?
-        /// 路径搜索快照：多文件路径以空格连接。
+        /// 路径搜索快照：多文件以空格连接。
         var filePathsSearchText: String?
         var contentType: String?
-        /// 颜色条目的 NSColor 归档本体，归一形态以便跨来源去重。
+        /// 归一 NSColor 归档，便于跨来源去重。
         var colorData: Data?
         var sourceAppBundleIdentifier: String?
         var sourceAppName: String?
         /// 首次捕获时间，之后不变。
         var firstCapturedAt: Date
-        /// 最近触达时间；列表副标题与保留期裁剪使用。
+        /// 最近触达时间；用于副标题与保留期裁剪。
         var lastActivityAt: Date
-        /// 列表标题快照；nil 时现算，避免列表常驻超大正文。
+        /// 列表标题快照；nil 时现算，避免常驻超大正文。
         var titleSnapshot: String?
-        /// 去重 key 快照；外部重复拷贝可等值查询，为空不参与去重。
+        /// 去重 key 快照；供重复拷贝等值查询，空值不参与去重。
         var contentKeySnapshot: String?
-        /// 去重 key 的算法版本；nil 表示 V1 旧数据，迁移时统一补算。
+        /// 去重 key 算法版本；nil 为 V1 旧数据，迁移时补算。
         var contentKeyVersion: Int?
 
         // MARK: - 初始化
@@ -87,7 +81,7 @@ nonisolated enum SixOneSchemaV3: VersionedSchema {
             self.searchText = nil
             self.imageData = imageData
             self.thumbnailData = thumbnailData
-            // 收敛成 filePath 恒为首个文件。
+            // filePath 恒为首个文件。
             self.filePath = filePath ?? filePaths?.first
             self.filePaths = filePaths
             self.contentType = contentType
@@ -112,7 +106,7 @@ nonisolated enum SixOneSchemaV3: VersionedSchema {
             set { kindRaw = newValue.rawValue }
         }
 
-        /// 全部文件路径：多文件返回全部，单文件/图片一条，非文件为空。
+        /// 全部文件路径：多文件全部、单文件/图片一条，非文件为空。
         var allFilePaths: [String] {
             if let filePaths, !filePaths.isEmpty { return filePaths }
             return filePath.map { [$0] } ?? []
@@ -127,14 +121,14 @@ nonisolated enum SixOneSchemaV3: VersionedSchema {
 
         // MARK: - 内容身份与去重
 
-        /// 当前去重算法版本（与 schema 版本独立）；改算法时递增，后台会按版本重算旧条目。
+        /// 当前去重算法版本（独立于 schema）；改算法时递增，后台据此重算旧条目。
         static let currentContentKeyVersion = 2
-        /// 当前缩略图生成版本；改尺寸/编码时递增，旧缩略图可据此识别并重算。
+        /// 当前缩略图版本；改尺寸/编码时递增，旧缩略图据此重算。
         static let currentThumbnailVersion = 2
-        /// V2 时代的缩略图版本（256px）；旧库迁移后保持 nil，列表看到非当前版本会惰性重算。
+        /// V2 缩略图版本（256px）；旧库迁移后保持 nil，列表见非当前版本惰性重算。
         static let legacyThumbnailVersion = 1
 
-        /// 去重稳定标识；文本用 SHA256，避免超大文本驻留内存。
+        /// 去重标识；文本哈希 SHA256，避免超大文本驻留内存。
         var contentKey: String {
             Self.contentKey(
                 kind: kind,
@@ -163,7 +157,7 @@ nonisolated enum SixOneSchemaV3: VersionedSchema {
 
         // MARK: - 标题与搜索快照
 
-        /// 列表标题；文件组按当前语言现算，避免旧快照停留在旧文案。
+        /// 列表标题；文件组按当前语言现算，避免快照停留旧文案。
         @MainActor
         var displayTitle: String {
             if kind == .file, fileCount > 1 { return computeTitle() }
@@ -194,7 +188,7 @@ nonisolated enum SixOneSchemaV3: VersionedSchema {
             return searchText
         }
 
-        /// 生成并写入去重快照，只在内容写入路径调用。
+        /// 生成并写入去重快照；仅内容写入路径调用。
         @discardableResult
         func refreshContentKey() -> String {
             let key = contentKey
@@ -209,7 +203,6 @@ nonisolated enum SixOneSchemaV3: VersionedSchema {
             return filePathsSearchText
         }
 
-        /// 单行化搜索文本：空格原样保留，全空白视为 nil。
         static func normalizedSearchText(_ raw: String?) -> String? {
             SearchSnapshotter.normalized(raw)
         }

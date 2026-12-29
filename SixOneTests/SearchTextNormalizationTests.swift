@@ -1,4 +1,3 @@
-//
 //  SearchTextNormalizationTests.swift
 //  SixOneTests
 

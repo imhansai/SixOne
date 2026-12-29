@@ -1,8 +1,6 @@
-//
 //  HistoryDropTargetView.swift
 //  SixOne
-//  置顶拖拽落点层：只在拖拽期间挂载，负责落点换算、实时预览回调与边缘自动滚动。
-//
+//  置顶拖拽落点层：仅拖拽期间挂载，负责落点换算、实时预览回调与边缘自动滚动。
 
 import AppKit
 
@@ -111,7 +109,7 @@ final class HistoryDropTargetView: NSView {
         return isDropAllowed
     }
 
-    /// 指针在置顶区内时按当前显示顺序换算落点并实时让位；返回是否可放置。
+    /// 指针在置顶区内时换算落点并实时让位；返回是否可放置。
     private func handlePointer(pointerInTable: NSPoint) -> Bool {
         guard let tableView else { return false }
         let ids = visibleIDs()

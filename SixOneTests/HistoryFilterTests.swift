@@ -1,8 +1,6 @@
-//
 //  HistoryFilterTests.swift
 //  SixOneTests
 //  筛选值类型：多选开合、日期边界与条目命中规则。
-//
 
 import Foundation
 import Testing

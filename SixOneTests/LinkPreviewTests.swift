@@ -1,4 +1,3 @@
-//
 //  LinkPreviewTests.swift
 //  SixOneTests
 //  链接预览底栏取协议+主机+端口；路径/查询/凭据丢弃，非层级 URL 不显示。

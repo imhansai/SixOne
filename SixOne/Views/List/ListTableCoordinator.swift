@@ -1,10 +1,6 @@
-//
 //  ListTableCoordinator.swift
 //  SixOne
-//
-//  历史列表与文件组列表共用的 NSTableView 协调器：行复用、高度、文档高度、
-//  可见范围发布与滚动/点击观察。子类只提供行数据、行内容与差异刷新。
-//
+//  两列表共用的 NSTableView 协调器：行复用、高度、文档高度、可见范围与点击观察；子类提供行数据与内容。
 
 import AppKit
 import SwiftUI

@@ -1,9 +1,6 @@
-//
 //  PreviewSupport.swift
 //  SixOne
-//
 //  预览共用的小组件与 URL 展示名。
-//
 
 import AppKit
 import SwiftUI

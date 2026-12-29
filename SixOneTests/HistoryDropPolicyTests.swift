@@ -1,4 +1,3 @@
-//
 //  HistoryDropPolicyTests.swift
 //  SixOneTests
 
@@ -34,22 +33,18 @@ struct HistoryDropPolicyTests {
     func resolvesAnchorWithinPinnedPrefix() {
         let ids = [a, b, c, d]
 
-        // B 移到 A 前。
         #expect(HistoryDropPolicy.target(
             visibleIDs: ids, pinnedRowCount: 3, sourceID: b, insertionIndex: 0
         ) == HistoryDropTarget(insertionIndex: 0, sourceID: b, anchorID: a, placement: .before))
 
-        // B 移到 C 后。
         #expect(HistoryDropPolicy.target(
             visibleIDs: ids, pinnedRowCount: 3, sourceID: b, insertionIndex: 3
         ) == HistoryDropTarget(insertionIndex: 3, sourceID: b, anchorID: c, placement: .after))
 
-        // A 移到 B 后。
         #expect(HistoryDropPolicy.target(
             visibleIDs: ids, pinnedRowCount: 3, sourceID: a, insertionIndex: 2
         ) == HistoryDropTarget(insertionIndex: 2, sourceID: a, anchorID: b, placement: .after))
 
-        // C 移到 A 后。
         #expect(HistoryDropPolicy.target(
             visibleIDs: ids, pinnedRowCount: 3, sourceID: c, insertionIndex: 1
         ) == HistoryDropTarget(insertionIndex: 1, sourceID: c, anchorID: a, placement: .after))

@@ -1,9 +1,6 @@
-//
 //  PreviewTextView.swift
 //  SixOne
-//
 //  NSTextView 子类：只读态下 Esc 交回面板处理，复制/粘贴保持系统默认。
-//
 
 import AppKit
 

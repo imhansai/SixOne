@@ -1,9 +1,6 @@
-//
 //  ListRowPrimitives.swift
 //  SixOne
-//
 //  历史列表与文件组列表共用的 AppKit 行容器积木：滚动视图、裁剪视图、行视图与单元格宿主。
-//
 
 import AppKit
 import SwiftUI

@@ -1,8 +1,6 @@
-//
 //  HistoryListFilterTests.swift
 //  SixOneTests
 //  列表在类型 / 来源 / 日期筛选下的加载、增量插入与触达判定。
-//
 
 import Foundation
 import SwiftData

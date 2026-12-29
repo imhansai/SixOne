@@ -1,8 +1,6 @@
-//
 //  SchemaIndexTests.swift
 //  SixOneTests
 //  索引不只在新库生效：V2 库迁移到 V3 后也必须真的有 id 索引。
-//
 
 import Foundation
 import SQLite3

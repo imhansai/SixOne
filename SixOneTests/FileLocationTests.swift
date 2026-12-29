@@ -1,4 +1,3 @@
-//
 //  FileLocationTests.swift
 //  SixOneTests
 //  文件位置取值：文件名/路径拆分，以及哪些条目该显示。

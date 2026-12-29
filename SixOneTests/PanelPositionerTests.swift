@@ -1,4 +1,3 @@
-//
 //  PanelPositionerTests.swift
 //  SixOneTests
 

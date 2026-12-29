@@ -1,8 +1,6 @@
-//
 //  FileGroupMenuBuilder.swift
 //  SixOne
 //  组内一行的右键菜单：标题与顺序来自 ItemCommand，动作由行视图注入。
-//
 
 import AppKit
 

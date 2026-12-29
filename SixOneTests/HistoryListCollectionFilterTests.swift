@@ -1,8 +1,6 @@
-//
 //  HistoryListCollectionFilterTests.swift
 //  SixOneTests
 //  列表在分组筛选下的加载、增量插入、触达与归属变化。
-//
 
 import Foundation
 import SwiftData
@@ -24,15 +22,6 @@ struct HistoryListCollectionFilterTests {
         #expect(filter.collections == [first, second])
         filter = filter.toggled(collectionID: first)
         #expect(filter.collections == [second])
-    }
-
-    @Test("收起期间有新复制：唤出时放弃筛选；没有新内容则保留")
-    func restoresFilterOnShow() {
-        let filter = HistoryFilter(collections: [UUID()])
-
-        #expect(filter.restoredOnShow(hasNewContent: true) == .none)
-        #expect(filter.restoredOnShow(hasNewContent: false) == filter)
-        #expect(HistoryFilter.none.restoredOnShow(hasNewContent: true) == .none)
     }
 
     @Test("切分组只加载组内条目，取消筛选恢复全部")

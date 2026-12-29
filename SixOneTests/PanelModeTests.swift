@@ -1,4 +1,3 @@
-//
 //  PanelModeTests.swift
 //  SixOneTests
 

@@ -1,9 +1,6 @@
-//
 //  ClipboardPasteboardWriter.swift
 //  SixOne
-//
 //  条目回写粘贴板：保持各类型原有的写回形态，并在写回后触达置顶。
-//
 
 import AppKit
 
@@ -13,7 +10,7 @@ final class ClipboardPasteboardWriter {
     private let fileAccess: ClipboardFileAccess
     private let contentBuilder: ClipboardPasteContentBuilder
 
-    /// 内部写回后同步捕获管道的 changeCount；装配后设置，避免轮询把内部拷贝当成新复制。
+    /// 内部写回后同步捕获管道的 changeCount；装配处设置，避免轮询误判新复制。
     var syncChangeCount: () -> Void = {}
 
     init(

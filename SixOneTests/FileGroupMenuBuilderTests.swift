@@ -1,8 +1,6 @@
-//
 //  FileGroupMenuBuilderTests.swift
 //  SixOneTests
 //  组内行菜单：顺序、启用状态与动作路由。
-//
 
 import AppKit
 import Testing

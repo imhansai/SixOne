@@ -1,4 +1,3 @@
-//
 //  ClipboardTimeCache.swift
 //  SixOne
 //  列表副标题时间文案缓存；键含时间与 locale，避免置顶或日期状态变化后显示旧文案。

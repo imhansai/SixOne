@@ -1,8 +1,6 @@
-//
 //  ThumbnailRefreshTests.swift
 //  SixOneTests
 //  旧尺寸缩略图按当前版本惰性重算；已是当前版本的不重复生成。
-//
 
 import AppKit
 import ImageIO

@@ -1,9 +1,6 @@
-//
 //  ColorPreview.swift
 //  SixOne
-//
 //  颜色条目预览：色块、十六进制与其它写法，点按即复制。
-//
 
 import AppKit
 import SwiftUI
@@ -152,7 +149,7 @@ struct ColorPreview: View {
         }
     }
 
-    /// 预览副标题：色彩空间 + 不透明度，这两项正文的色值与 RGB 都给不出。
+    /// 预览副标题：色彩空间 + 不透明度，正文色值与 RGB 都给不出。
     static func subtitle(forColorData data: Data?) -> String? {
         guard let data, let color = PasteboardFormat.color(from: data) else { return nil }
         let space = PasteboardFormat.shortColorSpaceName(of: color)

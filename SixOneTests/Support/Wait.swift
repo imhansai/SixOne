@@ -1,9 +1,6 @@
-//
 //  Wait.swift
 //  SixOneTests
-//
 //  测试等待原语：有可观察条件时轮询，`settle` 仅用于无条件的断言。
-//
 
 @MainActor
 enum Wait {
@@ -37,7 +34,7 @@ enum Wait {
         return await condition()
     }
 
-    /// 等一段固定时间。用在没有可观察条件的断言前（例如「不该发生的变化没发生」）。
+    /// 固定等待，用于无可观察条件的断言（如「不该发生的变化没发生」）。
     static func settle(milliseconds: Int) async {
         try? await Task.sleep(for: .milliseconds(milliseconds))
     }

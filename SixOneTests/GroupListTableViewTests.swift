@@ -1,4 +1,3 @@
-//
 //  GroupListTableViewTests.swift
 //  SixOneTests
 //  文件组列表在离屏窗口装配一次：行、宿主、滚动请求、筛选与选中同步。
@@ -273,7 +272,6 @@ struct GroupListTableViewTests {
         #expect(await Wait.until { !GroupVisibleRangeProbe.ranges(probeID).isEmpty })
         let count = GroupVisibleRangeProbe.ranges(probeID).count
 
-        // 行 id 变化触发重建，可见范围仍是 0...5。
         host.rootView = view(Array(files.reversed()))
         #expect(await Wait.until { GroupVisibleRangeProbe.ranges(probeID).count > count },
                 "重建后没有重发同一可见范围")

@@ -1,15 +1,12 @@
-//
 //  ClipboardContentKeyRepair.swift
 //  SixOne
-//
 //  图片去重 key 升级后的后台重算：只处理旧版本的图片条目，分批写回。
-//
 
 import Foundation
 import SwiftData
 import os
 
-/// 去重 key 修复进度：生产落 UserDefaults，测试可注入独立实例。
+/// 去重 key 修复进度：生产落 UserDefaults，测试可注入。
 nonisolated protocol ContentKeyRepairMarker: Sendable {
     func repairedVersion() -> Int?
     func markRepaired(_ version: Int)

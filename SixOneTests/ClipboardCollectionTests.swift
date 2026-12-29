@@ -1,8 +1,6 @@
-//
 //  ClipboardCollectionTests.swift
 //  SixOneTests
 //  分组写入：名称归一化、增删改、归属只动元数据。
-//
 
 import Foundation
 import SwiftData

@@ -1,15 +1,11 @@
-//
 //  HistoryDropPolicy.swift
 //  SixOne
-//  拖拽落点映射：可见行插入位 → 置顶区内的锚点移动；纯值判定，便于单测。
-//
+//  拖拽落点映射：可见行插入位 → 置顶区内锚点移动；纯值判定，便于单测。
 
 import CoreGraphics
 import Foundation
 
-/// 一次合法的置顶拖拽落点。
 struct HistoryDropTarget: Equatable {
-    /// 可见行插入位。
     let insertionIndex: Int
     let sourceID: UUID
     let anchorID: UUID

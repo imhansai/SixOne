@@ -1,8 +1,6 @@
-//
 //  HistoryFilterPopoverTests.swift
 //  SixOneTests
 //  筛选弹层内容装配：三列固定宽，超过高度上限后在弹层内滚动。
-//
 
 import AppKit
 import SwiftUI

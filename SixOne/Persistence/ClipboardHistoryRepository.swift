@@ -1,9 +1,6 @@
-//
 //  ClipboardHistoryRepository.swift
 //  SixOne
-//
 //  历史库只读口：读在后台 actor 执行，只把 `HistoryRow` 快照交回主线程。
-//
 
 import Foundation
 import SwiftData
@@ -15,17 +12,16 @@ nonisolated struct HistoryRow: Identifiable, Sendable, Equatable {
     let recencyID: UUID
     let kind: ClipboardItemKind
     let title: String?
-    /// 非空时替换列表标题。
     let alias: String?
     let filePath: String?
     let fileCount: Int
     let contentType: String?
     let thumbnailData: Data?
-    /// 缩略图生成版本；nil 或旧版本会触发一次性重算。
+    /// 缩略图版本；nil 或旧版本触发一次性重算。
     let thumbnailVersion: Int?
     let sourceAppBundleIdentifier: String?
     let lastActivityAt: Date
-    /// 分组归属；nil 表示未分组。列表筛选与行菜单使用。
+    /// 分组归属；nil 为未分组，供筛选与行菜单使用。
     let collectionID: UUID?
     /// 是否置顶；置顶行恒在窗口前段。
     let isPinned: Bool
@@ -94,11 +90,9 @@ nonisolated extension HistoryRow {
     }
 }
 
-/// 一窗列表数据：置顶段 + 未置顶窗口。
 nonisolated struct HistoryWindow: Sendable, Equatable {
     let pinned: [HistoryRow]
     let unpinned: [HistoryRow]
-    /// 未置顶窗口是否还有更旧的。
     let hasOlder: Bool
 }
 
@@ -124,7 +118,7 @@ nonisolated protocol ClipboardHistoryRepository: Sendable {
     /// 用户分组列表；按用户排序，旧数据按名称本地化兜底。
     func collections() async throws -> [CollectionRow]
 
-    /// 最近窗口里出现过的来源 App；按最近出现排序、去重，筛选弹层的「来源」区用。
+    /// 最近窗口出现过的来源 App，按最近出现排序去重；供「来源」筛选。
     func sourceApplications(limit: Int) async throws -> [String]
 }
 

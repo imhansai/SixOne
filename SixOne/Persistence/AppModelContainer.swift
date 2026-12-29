@@ -1,9 +1,6 @@
-//
 //  AppModelContainer.swift
 //  SixOne
-//
-//  历史库位置与打开策略：独立文件名；打不开则备份改名后重建，最后退回内存库。
-//
+//  历史库位置与打开策略：独立文件名；打不开则备份改名重建，最后退回内存库。
 
 import Foundation
 import os
@@ -21,7 +18,7 @@ enum AppModelContainer {
             .appending(path: storeFileName)
     }
 
-    /// 打开（或创建）历史库；参数用于测试隔离。
+    /// 打开或创建历史库；参数供测试隔离。
     static func make(isStoredInMemoryOnly: Bool, storeURL: URL? = nil) -> ModelContainer {
         let schema = Schema(versionedSchema: SixOneSchemaV8.self)
         let configuration = makeConfiguration(

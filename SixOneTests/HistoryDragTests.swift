@@ -1,4 +1,3 @@
-//
 //  HistoryDragTests.swift
 //  SixOneTests
 
@@ -41,6 +40,29 @@ struct HistoryDragTests {
         cancelled.finish(operation: .copy)
 
         #expect(outcomes == [.reordered, .droppedExternally, .cancelled])
+    }
+
+    @Test("释放点在来源面板窗口内时，即使系统 operation 非空也不判为外部拖出")
+    func dropInsideOwnWindowIsNotExternal() {
+        let inside = NSPoint(x: 120, y: 80)
+        let outside = NSPoint(x: 600, y: 400)
+        var outcomes: [HistoryDragEndOutcome] = []
+
+        let local = HistoryDragSession(
+            itemID: UUID(),
+            isInsideSourceWindow: { $0 == inside }
+        )
+        local.onEnd = { outcomes.append($0) }
+        local.finish(operation: .copy, endedAt: inside)
+
+        let external = HistoryDragSession(
+            itemID: UUID(),
+            isInsideSourceWindow: { $0 == inside }
+        )
+        external.onEnd = { outcomes.append($0) }
+        external.finish(operation: .copy, endedAt: outside)
+
+        #expect(outcomes == [.cancelled, .droppedExternally])
     }
 
     @Test("会话结束或拆除时都会释放文件作用域")

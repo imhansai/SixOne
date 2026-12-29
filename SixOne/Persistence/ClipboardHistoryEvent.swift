@@ -1,9 +1,6 @@
-//
 //  ClipboardHistoryEvent.swift
 //  SixOne
-//
 //  历史库 → 界面的事件通道：强类型事件 + 显式总线，测试可各持一条互不干扰。
-//
 
 import Foundation
 
@@ -32,7 +29,7 @@ final class ClipboardHistoryEventBus {
 
     private var handlers: [Observation: (ClipboardHistoryEvent) -> Void] = [:]
 
-    /// 订阅事件，回调在主线程调用；返回的 token 交给 `removeObserver(_:)`。
+    /// 订阅事件（主线程回调）；返回 token 供退订。
     @discardableResult
     func observe(_ handler: @escaping (ClipboardHistoryEvent) -> Void) -> Observation {
         let token = UUID()

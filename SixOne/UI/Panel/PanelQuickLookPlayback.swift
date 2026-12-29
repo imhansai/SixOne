@@ -1,9 +1,6 @@
-//
 //  PanelQuickLookPlayback.swift
 //  SixOne
-//
 //  Quick Look 影片的播放挂起与恢复：影片挂在视图树上，收起时只有摘掉 previewItem 才会停。
-//
 
 import AppKit
 import QuickLookUI

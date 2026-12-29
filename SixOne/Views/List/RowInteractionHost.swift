@@ -1,7 +1,5 @@
-//
 //  RowInteractionHost.swift
 //  SixOne
-//
 
 import AppKit
 import SwiftUI
@@ -21,8 +19,7 @@ final class MenuAction: NSObject {
     }
 }
 
-/// 行鼠标交互入口：覆盖整行的透明视图，独占左键与右键。
-/// 单击在 mouseUp 落定；手势状态由列表持有，行视图回收不影响。不要改用 SwiftUI tap 手势。
+/// 行鼠标交互入口：覆盖整行，独占左键与右键；单击在 mouseUp 落定，手势状态由列表持有，行回收不影响。不要改用 SwiftUI tap 手势。
 struct RowInteractionHost: NSViewRepresentable {
     let rowID: UUID
     let onSelect: (UUID) -> Void

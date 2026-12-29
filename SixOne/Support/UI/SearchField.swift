@@ -1,4 +1,3 @@
-//
 //  SearchField.swift
 //  SixOne
 //  面板顶栏原生搜索框：无放大镜、清除按钮、边框与背景。
@@ -10,8 +9,7 @@ extension NSUserInterfaceItemIdentifier {
     static let groupFilterField = NSUserInterfaceItemIdentifier("SixOne.groupFilterField")
 }
 
-/// 用 NSTextField 而非 NSSearchField：放大镜与清除按钮无法关闭，隐藏又会改坏编辑几何。
-/// 文本与焦点由 delegate 和 focus/blurRequestID 驱动，不走 SwiftUI FocusState。
+/// 用 NSTextField 而非 NSSearchField（放大镜/清除按钮关不掉，隐藏会改坏几何）；文本与焦点由 delegate 驱动。
 struct SearchField: NSViewRepresentable {
     let text: String
     let placeholder: String

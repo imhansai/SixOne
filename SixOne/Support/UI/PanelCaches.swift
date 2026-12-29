@@ -1,4 +1,3 @@
-//
 //  PanelCaches.swift
 //  SixOne
 //  面板缓存集合：装配处建一份，经 `PanelContext` 注入同一份。

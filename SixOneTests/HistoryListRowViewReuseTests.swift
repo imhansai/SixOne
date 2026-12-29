@@ -1,4 +1,3 @@
-//
 //  HistoryListRowViewReuseTests.swift
 //  SixOneTests
 //  行视图复用回归：扫全表统计不同行视图实例数，超过阈值即未复用。

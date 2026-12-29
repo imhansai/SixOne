@@ -1,9 +1,6 @@
-//
 //  PreviewHeaderActionButton.swift
 //  SixOne
-//
 //  预览顶栏图标按钮：1px 轮廓，悬停/按下反馈；菜单标签共用外观。
-//
 
 import SwiftUI
 

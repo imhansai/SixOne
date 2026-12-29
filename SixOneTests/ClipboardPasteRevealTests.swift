@@ -1,4 +1,3 @@
-//
 //  ClipboardPasteRevealTests.swift
 //  SixOneTests
 //  粘贴置顶后须等它真的到第 0 行再揭示，重开面板时整条可见。

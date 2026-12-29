@@ -1,9 +1,6 @@
-//
 //  LaunchAtLogin.swift
 //  SixOne
-//
 //  开机自启；register() 只是请求，开关状态一律回读系统状态。
-//
 
 import AppKit
 import Foundation

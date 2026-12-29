@@ -1,9 +1,6 @@
-//
 //  ItemCommand.swift
 //  SixOne
-//
 //  条目动作词汇表：列表行菜单与文件组网格菜单共用；标题、快捷键、⇧ 备用项只此一份。
-//
 
 import AppKit
 

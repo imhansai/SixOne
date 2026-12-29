@@ -1,7 +1,5 @@
-//
 //  GroupPreviewCoordinatorTests.swift
 //  SixOneTests
-//
 
 import AppKit
 import Testing

@@ -1,4 +1,3 @@
-//
 //  Localizer.swift
 //  SixOne
 

@@ -1,9 +1,6 @@
-//
 //  PreviewOpenWithMenu.swift
 //  SixOne
-//
 //  预览顶栏的打开方式菜单与链接打开按钮。
-//
 
 import AppKit
 import SwiftUI

@@ -1,4 +1,3 @@
-//
 //  BookmarkRefreshTests.swift
 //  SixOneTests
 //  过期 security-scoped bookmark 的刷新回写。

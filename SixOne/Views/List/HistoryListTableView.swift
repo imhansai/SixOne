@@ -1,9 +1,6 @@
-//
 //  HistoryListTableView.swift
 //  SixOne
-//
 //  历史记录列表的容器与行宿主：虚拟化、单元格复用、环境注入、选中镜像与滚动命令。
-//
 
 import AppKit
 import SwiftUI
@@ -212,7 +209,7 @@ struct HistoryListTableView: NSViewRepresentable {
             return makeRow(display[index], index, topPadding, bottomPadding)
         }
 
-        /// 收下本轮落点与回调；行视图在这里拼好，环境逐行注入。
+        /// 收下本轮落点与回调，拼好行视图并逐行注入环境。
         func apply(_ parent: HistoryListTableView) {
             selectedItemID = parent.selectedItemID
             copiedItemID = parent.copiedItemID
@@ -317,7 +314,7 @@ struct HistoryListTableView: NSViewRepresentable {
 
         // MARK: - 选中外观
 
-        /// 只刷新选中状态真正变化的那两行；行内观察全局选中会让每次点击重算整屏。
+        /// 只刷新选中状态变化的两行；行内观察全局选中会让每次点击重算整屏。
         func syncSelectionAppearance(in tableView: NSTableView) {
             let current = RenderedSelection(id: selectedItemID, isActive: isSelectionActive)
             guard current != renderedSelection else { return }
@@ -342,7 +339,6 @@ struct HistoryListTableView: NSViewRepresentable {
 
         // MARK: - 选中镜像
 
-        /// 把模型选中单向同步到表格，表格不回写。
         func syncSelection(in tableView: NSTableView) {
             selectionMirror.sync(selectedItemID, in: tableView) { id in
                 displayRows.firstIndex(where: { $0.id == id })
@@ -484,7 +480,13 @@ struct HistoryListTableView: NSViewRepresentable {
                 rowImage: dragImage
             )
 
-            let session = HistoryDragSession(itemID: pressedID, content: content)
+            let session = HistoryDragSession(
+                itemID: pressedID,
+                content: content,
+                isInsideSourceWindow: { [weak tableView] point in
+                    tableView?.window?.frame.contains(point) ?? false
+                }
+            )
             session.onEnd = { [weak self] outcome in self?.finishDrag(outcome) }
             let dropTarget = HistoryDropTargetView(
                 sourceID: pressedID,

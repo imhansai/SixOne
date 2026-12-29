@@ -1,9 +1,6 @@
-//
 //  SettingsDetailView.swift
 //  SixOne
-//
 //  设置详情区：按当前面板选内容视图，并作为窗口标题的唯一写者。
-//
 
 import SwiftUI
 
@@ -18,7 +15,7 @@ struct SettingsDetailView: View {
         Form {
             switch navigation.current {
             case .general:
-                GeneralSettingsView()
+                GeneralSettingsView(settings: settings)
             case .storage:
                 StorageSettingsView(
                     settings: settings,

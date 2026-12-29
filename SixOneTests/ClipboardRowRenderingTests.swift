@@ -1,4 +1,3 @@
-//
 //  ClipboardRowRenderingTests.swift
 //  SixOneTests
 //  真实行几何：选中不改行高；复制命中目标与按钮矩形同源。

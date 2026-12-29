@@ -1,9 +1,6 @@
-//
 //  CollectionListStore.swift
 //  SixOne
-//
 //  用户分组列表：后台读取，分组事件到达后重载。
-//
 
 import Foundation
 import Observation

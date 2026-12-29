@@ -1,4 +1,3 @@
-//
 //  ClipboardItemTests.swift
 //  SixOneTests
 

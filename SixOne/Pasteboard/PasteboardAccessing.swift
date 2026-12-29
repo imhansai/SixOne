@@ -1,7 +1,5 @@
-//
 //  PasteboardAccessing.swift
 //  SixOne
-//
 
 import AppKit
 
@@ -35,7 +33,7 @@ protocol PasteboardAccessing {
     /// 变化计数，轮询据此判断是否有新内容。
     var changeCount: Int { get }
     /// 一次读取：先判「不要记录」，再由同一份 items 生成快照。
-    /// 判定必须先于读内容且不能重复读剪贴板；通用剪贴板读取会触发设备传输。
+    /// 顺序不可颠倒且只读一次：通用剪贴板读取会触发设备传输。
     func readRecordableSnapshot(recordsUniversalClipboard: Bool) -> PasteboardReadResult
     func write(_ payload: PasteboardPayload)
 }

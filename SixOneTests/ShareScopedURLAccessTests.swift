@@ -1,4 +1,3 @@
-//
 //  ShareScopedURLAccessTests.swift
 //  SixOneTests
 

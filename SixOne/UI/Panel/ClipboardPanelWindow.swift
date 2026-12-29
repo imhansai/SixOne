@@ -1,4 +1,3 @@
-//
 //  ClipboardPanelWindow.swift
 //  SixOne
 
@@ -34,8 +33,7 @@ final class ClipboardPanel: NSPanel {
             keyHandler?.handleModifierFlagsChanged(event)
         }
         if event.type == .keyDown, let keyHandler {
-            // 系统翻译等弹层挂在面板的 NSPopover 子窗口上，按键窗口仍是面板；
-            // Esc 必须先只关弹层，否则预览一关，弹层随锚点消失也会一起没。
+            // 系统弹层挂在面板的 NSPopover 子窗口上；Esc 须先只关弹层，否则预览关闭会连带关掉它。
             if Self.isPlainEscape(event), dismissPresentedPopover() { return }
             if keyHandler.handlePreDispatchKey(event) { return }
             if keyHandler.handleCommandKey(event) { return }

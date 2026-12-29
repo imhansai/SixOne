@@ -1,9 +1,6 @@
-//
 //  SystemSymbolicHotKey.swift
 //  SixOne
-//
 //  系统 symbolic hotkey 的只读快照，仅用于全局快捷键注册前的冲突预检。
-//
 
 import Carbon.HIToolbox
 import Foundation

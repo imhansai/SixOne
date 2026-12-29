@@ -1,4 +1,3 @@
-//
 //  QuickLookPreview.swift
 //  SixOne
 
@@ -55,7 +54,7 @@ final class QuickLookHostView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// 切换预览项或比例；previewItem 被摘掉后需重新装载。
+    /// 切换预览项或比例；previewItem 被摘掉后需重装。
     func show(url: URL, videoAspect: CGFloat?) {
         if currentURL != url || previewView.previewItem == nil {
             currentURL = url

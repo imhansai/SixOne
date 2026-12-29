@@ -1,4 +1,3 @@
-//
 //  ItemOpenabilityTests.swift
 //  SixOneTests
 //  打开/分享可用性与临时导出。

@@ -1,9 +1,6 @@
-//
 //  ClipboardTopBar.swift
 //  SixOne
-//
 //  剪贴板面板顶栏：装饰图标 + 原生搜索框 + 筛选按钮 + 「更多操作」菜单。
-//
 
 import SwiftUI
 
@@ -99,7 +96,6 @@ struct ClipboardTopBar: View {
         return String(format: Localizer.string("Search in %@"), title)
     }
 
-    /// 仅选中一个分组时用于搜索占位；多选或未选时回落默认文案。
     private var selectedCollectionTitle: String? {
         guard store.filter.collections.count == 1,
               let id = store.filter.collections.first

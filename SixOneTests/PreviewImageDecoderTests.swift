@@ -1,7 +1,6 @@
-//
 //  PreviewImageDecoderTests.swift
 //  SixOneTests
-//  预览解码：像素上限、EXIF 方向、DPI 与内嵌缩略图；夹具用中等尺寸避免拖慢并行套件。
+//  预览解码：像素上限、EXIF 方向、DPI 与内嵌缩略图；夹具用中等尺寸免拖慢并行套件。
 
 import AppKit
 import CoreGraphics

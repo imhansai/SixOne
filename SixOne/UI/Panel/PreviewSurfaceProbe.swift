@@ -1,4 +1,3 @@
-//
 //  PreviewSurfaceProbe.swift
 //  SixOne
 //  预览表面探针：从视图树里找文本视图、PDF/Web/Quick Look 与筛选框。
@@ -12,7 +11,6 @@ struct PreviewSurfaceProbe {
     let contentView: NSView?
     let firstResponder: NSResponder?
 
-    /// 按 `TextPreviewView.textViewIdentifier` 认。
     func previewTextView() -> NSTextView? {
         guard let contentView else { return nil }
         return Self.findPreviewTextView(in: contentView)

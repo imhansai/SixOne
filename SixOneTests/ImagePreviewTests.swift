@@ -1,4 +1,3 @@
-//
 //  ImagePreviewTests.swift
 //  SixOneTests
 //  图片预览：缩放/档位不被重算冲掉、缩回放细档、位图落层、背景透明、拖拽与滚轮。
@@ -11,7 +10,7 @@ import Testing
 @Suite("图片预览")
 @MainActor
 struct ImagePreviewTests {
-    /// 并发跑时布局/解码可能排队，等待与其它 UI 用例一致。
+    /// 并发时布局/解码可能排队，等待与其它 UI 用例一致。
     private static let asyncTimeout: Duration = .seconds(10)
     @Test("body 重算不复位缩放（列表图片条目的真路径）")
     func keepsZoomAcrossBodyUpdates() async throws {
@@ -289,7 +288,7 @@ struct ImagePreviewTests {
         let appeared = await Wait.until(timeout: Self.asyncTimeout) { Self.layerContents(of: view) != nil }
         #expect(appeared, "位图没进 layer.contents")
 
-        // 改视口并显示后 contents 仍须在；直接赋 contents 会被 AppKit 顶掉，走 updateLayer。
+        // 改视口并显示后 contents 仍须在；直接赋值会被 AppKit 顶掉，须走 updateLayer。
         window.displayIfNeeded()
         window.setContentSize(NSSize(
             width: ClipboardLayout.panelWidth - 120,

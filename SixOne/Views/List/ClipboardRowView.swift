@@ -1,7 +1,5 @@
-//
 //  ClipboardRowView.swift
 //  SixOne
-//
 
 import AppKit
 import SwiftUI

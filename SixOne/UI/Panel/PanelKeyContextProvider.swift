@@ -1,4 +1,3 @@
-//
 //  PanelKeyContextProvider.swift
 //  SixOne
 //  把此刻面板状态查成 `PanelKeyContext`；只查询，判定在 `PanelKeyRouter`。
@@ -14,7 +13,6 @@ struct PanelKeyContextProvider {
     let previewState: PreviewState
     /// 当前选中条目 id（列表只持轻量行，需要整条时按 id 补齐）。
     let selectedItemID: () -> UUID?
-    /// 完整可见且可编号的行数。
     let visibleRowCount: () -> Int
 
     private var previewSurface: PreviewSurfaceProbe {

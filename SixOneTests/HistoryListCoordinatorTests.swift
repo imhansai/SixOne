@@ -1,8 +1,6 @@
-//
 //  HistoryListCoordinatorTests.swift
 //  SixOneTests
 //  列表会话协调：选中、预览关闭收尾、置顶揭示与复制反馈。
-//
 
 import Foundation
 import Testing
@@ -52,7 +50,6 @@ struct HistoryListCoordinatorTests {
         fixture.coordinator.handleDataRevisionChange()
         #expect(fixture.context.navigationState.selectedItemID == deleted.id)
 
-        // 模拟 store 已移除该行。
         await fixture.repository.setRows([fixture.rows[0], fixture.rows[2]], for: "")
         await fixture.store.loadLatestAndWait()
         fixture.coordinator.handleDataRevisionChange()
@@ -142,7 +139,7 @@ struct HistoryListCoordinatorTests {
             deletedIndex: 2
         )
 
-        // store 删除末行后从库里补了一条，窗口仍是三行。
+        // 删除末行后从库里补位，窗口仍是三行。
         await fixture.repository.setRows([fixture.rows[0], fixture.rows[1], backfilled], for: "")
         await fixture.store.loadLatestAndWait()
         fixture.coordinator.handleDataRevisionChange()

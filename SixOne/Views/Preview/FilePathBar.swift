@@ -1,9 +1,6 @@
-//
 //  FilePathBar.swift
 //  SixOne
-//
 //  预览底部路径行：可选择的绝对路径 + 整段复制按钮。
-//
 
 import AppKit
 import SwiftUI

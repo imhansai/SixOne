@@ -1,4 +1,3 @@
-//
 //  ScrollerLayoutTests.swift
 //  SixOneTests
 
@@ -40,7 +39,7 @@ struct ScrollerLayoutTests {
     @Test("传统样式下滚动条被自动隐藏（内容没超出）时仍按传统算")
     func hiddenLegacyScrollerStaysLegacy() {
         let scrollView = makeScrollView(style: .legacy, documentHeight: 40)
-        // 滚动条被移除后 clip 铺满宽度，此时仍按传统样式。
+        // 滚动条移除后 clip 铺满宽度，仍按传统样式。
         #expect(scrollView.contentView.frame.width == ClipboardLayout.panelWidth)
         #expect(!ScrollerLayoutProbe.usesOverlayScrollers(in: scrollView))
     }

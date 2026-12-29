@@ -1,9 +1,6 @@
-//
 //  TestPanel.swift
 //  SixOneTests
-//
 //  列表视图测试的 `PanelContext` 工厂。
-//
 
 @testable import SixOne
 

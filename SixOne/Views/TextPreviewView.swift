@@ -1,12 +1,10 @@
-//
 //  TextPreviewView.swift
 //  SixOne
 
 import AppKit
 import SwiftUI
 
-/// 文本条目预览与编辑：NSTextView 保留 RTF 格式，退编辑时回调宿主保存。
-/// 落盘只走「退出编辑」；收起面板是挂起，关闭预览算放弃本次编辑。
+/// 文本预览与编辑：NSTextView 保留 RTF；仅退出编辑落盘，收起面板算挂起，关闭预览放弃。
 struct TextPreviewView: NSViewRepresentable {
     static let textViewIdentifier = NSUserInterfaceItemIdentifier("SixOne.PreviewTextView")
 
@@ -16,17 +14,17 @@ struct TextPreviewView: NSViewRepresentable {
     let contentID: String
     let attributedTextData: Data?
     let plainText: String?
-    /// 兜底字体；链接预览传等宽字体，避免 l/1/I 等字形混淆。
+    /// 兜底字体；链接预览传等宽字体，避免 l/1/I 混淆。
     var font: NSFont = defaultTextFont
     var showsFormatting: Bool = true
     var isEditable: Bool = false
-    /// 退出编辑时是否保存；false 表示放弃（关闭预览时只清基线、不回调）。
+    /// 退出编辑是否保存；false 表示放弃（关闭预览只清基线、不回调）。
     var commitsOnExit: Bool = false
-    /// 退出编辑时回调结果，内容无净变化则不回调。
+    /// 退出编辑回调结果；无净变化不回调。
     var onEditingFinished: ((NSAttributedString) -> Void)?
     /// 正文相对编辑基线是否有净改动；Esc/取消据此确认。
     var onDirtyChange: ((Bool) -> Void)?
-    /// ⌘S 请求：递增即保存，不退出编辑态。
+    /// ⌘S 请求：递增即保存，不退出编辑。
     var saveRequestID = 0
     var onEscape: (() -> Void)?
 
@@ -46,7 +44,7 @@ struct TextPreviewView: NSViewRepresentable {
         textView.isRichText = true
         textView.isSelectable = true
         textView.isEditable = isEditable
-        // 「字体」子菜单跟随编辑态：只读需 false 否则菜单点不动；编辑态需 true 否则字体面板与粗体/斜体失灵。
+        // 字体子菜单跟随编辑态：只读需 false，编辑态需 true，否则菜单/字体面板/粗斜体失灵。
         textView.usesFontPanel = isEditable
         // 撤销栈由 Coordinator 提供，与搜索框 field editor 隔离。
         textView.allowsUndo = true
@@ -84,7 +82,7 @@ struct TextPreviewView: NSViewRepresentable {
         scrollView.borderType = .noBorder
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = false
-        // 滚动条样式交给 AppKit 跟随系统设置，不写死也不推导。
+        // 滚动条样式交给 AppKit 跟随系统，不写死也不推导。
         scrollView.documentView = textView
 
         context.coordinator.textView = textView
@@ -106,13 +104,13 @@ struct TextPreviewView: NSViewRepresentable {
         context.coordinator.onDirtyChange = onDirtyChange
         textView.onEscape = onEscape
 
-        // 编辑态切换：进入建立基线，退出把最终内容交给宿主保存。
+        // 编辑态切换：进入建基线，退出把最终内容交给宿主保存。
         let wasEditable = textView.isEditable
         if isEditable != wasEditable {
             textView.isEditable = isEditable
             textView.usesFontPanel = isEditable
             if isEditable {
-                // 进入编辑先装回富文本，必须在 beginEditing 取基线前完成。
+                // 进入编辑先装回富文本，须在 beginEditing 取基线前完成。
                 if !context.coordinator.lastShowsFormatting {
                     Self.applyContent(
                         to: textView,
@@ -125,7 +123,7 @@ struct TextPreviewView: NSViewRepresentable {
                 }
                 context.coordinator.lastShowsFormatting = true
                 context.coordinator.beginEditing(in: textView)
-                // 落位会强制布局，须挪到下一轮 runloop，否则触发 AttributeGraph cycle；先落位再聚焦。
+                // 落位会强制布局，须挪到下一轮 runloop 否则触发 AttributeGraph cycle；先落位再聚焦。
                 DispatchQueue.main.asyncAfter(deadline: .now()) { [weak textView] in
                     guard let textView, textView.window != nil else { return }
                     context.coordinator.placeInsertionPointForEditing(in: textView)
@@ -135,7 +133,7 @@ struct TextPreviewView: NSViewRepresentable {
                 context.coordinator.finishEditing(in: textView, commit: commitsOnExit)
                 // 纯文本取视图最终正文，等宿主写回前不闪旧内容。
                 if showsFormatting {
-                    // 视图里已是写回的富文本，无需重建。
+                    // 已是写回富文本，无需重建。
                     context.coordinator.lastShowsFormatting = true
                 } else {
                     Self.applyContent(
@@ -151,7 +149,7 @@ struct TextPreviewView: NSViewRepresentable {
             }
         }
 
-        // ⌘S：保存但留在编辑态；放在指纹判断前，避免同轮 contentID 变化漏掉。
+        // ⌘S 保存但留在编辑态；先于指纹判断，避免同轮 contentID 变化漏掉。
         if saveRequestID != context.coordinator.lastSaveRequestID {
             context.coordinator.lastSaveRequestID = saveRequestID
             if isEditable {
@@ -159,7 +157,7 @@ struct TextPreviewView: NSViewRepresentable {
             }
         }
 
-        // 显示格式变化时指纹不变，单独比较显示模式重载。
+        // 显示格式变化时指纹不变，单独比较重载。
         let displaysFormatting = isEditable || showsFormatting
         if !isEditable, displaysFormatting != context.coordinator.lastShowsFormatting {
             context.coordinator.lastShowsFormatting = displaysFormatting
@@ -181,7 +179,7 @@ struct TextPreviewView: NSViewRepresentable {
             context.coordinator.isAwaitingEditCommit = false
             return
         }
-        // 编辑中不触碰 textStorage，避免覆盖用户输入。
+        // 编辑中不碰 textStorage，避免覆盖输入。
         guard !isEditable else { return }
 
         Self.applyContent(
@@ -195,12 +193,11 @@ struct TextPreviewView: NSViewRepresentable {
         textView.scroll(.zero)
     }
 
-    /// 视图移除时关闭 NSTextFinder：匹配高亮在独立窗口里，不关会一直残留。
+    /// 移除时关闭 NSTextFinder：匹配高亮在独立窗口，不关会残留。
     static func dismantleNSView(_ scrollView: NSScrollView, coordinator: Coordinator) {
         guard let textView = scrollView.documentView as? NSTextView ?? coordinator.textView else {
             return
         }
-        // 收回字体面板目标，避免改到已移除的视图。
         coordinator.stopObservingTextStorage()
         coordinator.releaseFontPanelTarget(for: textView)
         // 刻意不落盘：关闭预览即放弃编辑，落盘只走「完成」/Esc。
@@ -209,8 +206,7 @@ struct TextPreviewView: NSViewRepresentable {
 
     // MARK: - 查找栏
 
-    /// 经 NSTextFinder 关闭查找界面；直接改 isFindBarVisible 会让浮层遮罩残留。
-    /// 约定：查找栏显隐只由 NSTextFinder 掌管。
+    /// 经 NSTextFinder 关闭查找界面；显隐只由 NSTextFinder 掌管，直接改 isFindBarVisible 会残留浮层遮罩。
     static func dismissFindInterface(in textView: NSTextView) {
         let sender = NSMenuItem()
         sender.tag = NSTextFinder.Action.hideFindInterface.rawValue
@@ -219,8 +215,7 @@ struct TextPreviewView: NSViewRepresentable {
 
     // MARK: - 文本视图与内容
 
-    /// 构造预览文本视图：系统默认栈即 TextKit 2；不要读 layoutManager，否则永久回退 TextKit 1。
-    /// 容器高度放开、宽度跟随视图。
+    /// 默认栈即 TextKit 2，不要读 layoutManager 否则永久回退 TextKit 1；容器高放开、宽跟随视图。
     private static func makeTextView() -> PreviewTextView {
         let textView = PreviewTextView(frame: .zero)
         textView.textContainer?.size = NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
@@ -283,8 +278,7 @@ struct TextPreviewView: NSViewRepresentable {
 
     // MARK: - 编辑与写回
 
-    /// 进入编辑时把插入点落回可见区，避免输入时正文被拉回开头。
-    /// characterIndexForInsertion 会强制布局，必须等 SwiftUI 更新事务结束再调用。
+    /// 进入编辑把插入点落回可见区，避免正文被拉回开头；characterIndexForInsertion 强制布局，须等 SwiftUI 更新事务结束再调用。
     private static func revealInsertionPointForEditing(in textView: NSTextView) {
         guard textView.selectedRange().length == 0 else { return }
         let visible = textView.visibleRect
@@ -297,8 +291,7 @@ struct TextPreviewView: NSViewRepresentable {
         textView.setSelectedRange(NSRange(location: top, length: 0))
     }
 
-    /// 写回模型的 RTF；内容无格式时返回 nil，保持纯文本粘贴语义。
-    /// 编码前剥掉系统文字色，避免深色外观下固化具体 RGB。
+    /// 写回模型的 RTF；无格式返回 nil 保持纯文本语义；编码前剥离系统文字色，避免固化深色 RGB。
     static func rtfData(from content: NSAttributedString) -> Data? {
         let range = NSRange(location: 0, length: content.length)
         guard range.length > 0, !isPlainContent(content) else { return nil }
@@ -353,8 +346,7 @@ struct TextPreviewView: NSViewRepresentable {
         /// 富文本编辑撤销栈，独立于搜索框 field editor。
         private let undoManager = UndoManager()
 
-        /// ⌘S：保存当前正文并推进基线，编辑会话继续。
-        /// 回调异步执行，避免在 SwiftUI 更新里改模型。
+        /// ⌘S：保存当前正文并推进基线，编辑继续；回调异步，避免在 SwiftUI 更新里改模型。
         func saveEditing(in textView: NSTextView) {
             guard let baseline = editingBaseline else { return }
             let current = TextPreviewView.snapshot(of: textView)
@@ -382,8 +374,7 @@ struct TextPreviewView: NSViewRepresentable {
             onDirtyChange?(!TextPreviewView.snapshot(of: textView).isEqual(to: baseline))
         }
 
-        /// 观察 textStorage 而非 textDidChange：直接改存储的路径也会通知。
-        /// 通知里只在有编辑基线时比较，避免把程序化装填误报为用户改动。
+        /// 观察 textStorage 而非 textDidChange：直接改存储也会通知；只在有基线时比较，避免程序化装填误报。
         func observeTextStorage(of textView: NSTextView) {
             stopObservingTextStorage()
             guard let storage = textView.textStorage else { return }
@@ -414,7 +405,6 @@ struct TextPreviewView: NSViewRepresentable {
             }
         }
 
-        /// 进入编辑：清空撤销栈并建立内容基线。
         func beginEditing(in textView: NSTextView) {
             undoManager.removeAllActions()
             editingBaseline = TextPreviewView.snapshot(of: textView)

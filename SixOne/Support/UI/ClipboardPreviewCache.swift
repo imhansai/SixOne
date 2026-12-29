@@ -1,4 +1,3 @@
-//
 //  ClipboardPreviewCache.swift
 //  SixOne
 //  列表行图片与系统图标缓存，避免 NSImage 重复解码；主线程使用。

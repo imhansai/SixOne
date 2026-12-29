@@ -1,9 +1,6 @@
-//
 //  PanelWindowEventMonitor.swift
 //  SixOne
-//
 //  面板窗口级监听：resign / becomeKey / becomeActive 与面板外点击。
-//
 
 import AppKit
 

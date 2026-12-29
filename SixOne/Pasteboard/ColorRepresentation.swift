@@ -1,9 +1,6 @@
-//
 //  ColorRepresentation.swift
 //  SixOne
-//
 //  颜色的其它写法（HSL、CMYK），供预览排成可点复制的行；全部基于 sRGB 归一化颜色。
-//
 
 import AppKit
 import Foundation

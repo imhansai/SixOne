@@ -1,9 +1,6 @@
-//
 //  HTMLPreview.swift
 //  SixOne
-//
 //  HTML 用进程内 WKWebView 预览；本进程持有辅助功能授权，故禁脚本、仅放行本地导航并按类型阻断远程请求。
-//
 
 import SwiftUI
 import WebKit
@@ -46,7 +43,7 @@ private struct HTMLPreview: NSViewRepresentable {
         private static let remoteRuleListIdentifier = "SixOne.HTMLPreview.RemotePolicy"
 
         /// 只阻断 document/script/raw/popup；图片、样式、字体放行。
-        /// 残留风险：远程图片仍会请求并暴露 IP，但拿不到本机内容。见 PRIVACY.md。
+        /// 远程图片仍会请求并暴露 IP，但拿不到本机内容；见 PRIVACY.md。
         private static let remoteBlockRules = #"""
         [{"trigger":{"url-filter":"^https?://","resource-type":["document","script","raw","popup"]},
           "action":{"type":"block"}}]

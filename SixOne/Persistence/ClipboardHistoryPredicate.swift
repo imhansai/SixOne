@@ -1,14 +1,10 @@
-//
 //  ClipboardHistoryPredicate.swift
 //  SixOne
-//
 //  历史查询谓词：仓库取窗与菜单名次统计共用一份命中口径。
-//
 
 import Foundation
 import SwiftData
 
-/// 取数限定在置顶段或未置顶段。
 nonisolated enum PinnedScope: Sendable {
     case pinnedOnly
     case unpinnedOnly

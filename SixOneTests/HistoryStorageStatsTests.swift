@@ -1,4 +1,3 @@
-//
 //  HistoryStorageStatsTests.swift
 //  SixOneTests
 //  存储概况：条数取实际行数，空间只算历史库目录。

@@ -1,9 +1,6 @@
-//
 //  FileLocation.swift
 //  SixOne
-//
 //  文件位置：文件名 + 绝对路径。
-//
 
 import Foundation
 

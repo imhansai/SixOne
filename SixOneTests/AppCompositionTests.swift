@@ -1,4 +1,3 @@
-//
 //  AppCompositionTests.swift
 //  SixOneTests
 //  组合根接线：装配漏接是静默故障，用假注册口与内存设置钉住。

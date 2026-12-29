@@ -1,8 +1,6 @@
-//
 //  ClipboardCollectionRepositoryTests.swift
 //  SixOneTests
 //  分组筛选与搜索共用同一次读取；分组行按名称排序。
-//
 
 import Foundation
 import SwiftData

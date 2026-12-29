@@ -1,4 +1,3 @@
-//
 //  PanelState.swift
 //  SixOne
 //  面板界面状态容器：只装界面状态，不含业务规则。
@@ -90,7 +89,6 @@ final class NoticeState {
     var message: String?
 }
 
-/// 文件失联/不可读的统一提示入口。
 extension NoticeState {
     func showMissingFile(_ name: String) {
         message = String(format: Localizer.string("File no longer exists: %@"), name)
@@ -142,7 +140,6 @@ final class DragState {
     }
 }
 
-/// 列表要滚到哪里。
 enum HistoryListScrollTarget: Equatable {
     /// 滚到某一行；用 id 而非行号，因为列表随时会被置顶、裁剪或换掉。
     case row(UUID)

@@ -1,9 +1,6 @@
-//
 //  SettingsTestHost.swift
 //  SixOneTests
-//
 //  设置窗口的测试宿主：几何与控制器一致，供窗口级契约测试共用。
-//
 
 import AppKit
 import SwiftUI

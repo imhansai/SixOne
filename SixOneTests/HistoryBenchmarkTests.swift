@@ -1,4 +1,3 @@
-//
 //  HistoryBenchmarkTests.swift
 //  SixOneTests
 //  默认跳过；写入 /tmp/sixone-benchmark 或 .benchmark-history 后跑真实文件库基准。

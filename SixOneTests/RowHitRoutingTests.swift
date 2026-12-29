@@ -1,4 +1,3 @@
-//
 //  RowHitRoutingTests.swift
 //  SixOneTests
 //  行鼠标路由集成回归：用 postEvent 派发（sendEvent 不设 currentEvent），按回调等待。
@@ -84,7 +83,7 @@ struct RowHitRoutingTests {
             to: nil
         )
 
-        // 判据是手势该产生的回调；队列 FIFO，等到即表示前面事件已处理完。
+        // 判据是手势产生的回调；队列 FIFO，等到即说明前面事件已处理。
 
         click(window, at: buttonPoint, clickCount: 1)
         let copied = await Wait.until { !recorder.events.isEmpty }

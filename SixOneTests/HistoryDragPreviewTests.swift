@@ -1,4 +1,3 @@
-//
 //  HistoryDragPreviewTests.swift
 //  SixOneTests
 
@@ -31,7 +30,7 @@ struct HistoryDragPreviewTests {
         var preview = try #require(makePreview(source: a))
         #expect(preview.rows.map(\.id) == [a, b, c, plain].map(\.id))
 
-        // 指针越过 B 中线：A 移到 B 后。
+        // 越过 B 中线，A 移到 B 后。
         let first = try #require(HistoryDropPolicy.target(
             visibleIDs: preview.rows.map(\.id),
             pinnedRowCount: 3,
@@ -43,7 +42,7 @@ struct HistoryDragPreviewTests {
         #expect(firstMove?.to == 1)
         #expect(preview.rows.map(\.id) == [b, a, c, plain].map(\.id))
 
-        // 继续向下越过 C 中线：A 移到 C 后。
+        // 再越过 C 中线，A 移到 C 后。
         let second = try #require(HistoryDropPolicy.target(
             visibleIDs: preview.rows.map(\.id),
             pinnedRowCount: 3,
@@ -55,7 +54,7 @@ struct HistoryDragPreviewTests {
         #expect(secondMove?.to == 2)
         #expect(preview.rows.map(\.id) == [b, c, a, plain].map(\.id))
 
-        // 向上越过 B 中线：A 回到 B 后。
+        // 向上越过 B 中线，A 回到 B 后。
         let back = try #require(HistoryDropPolicy.target(
             visibleIDs: preview.rows.map(\.id),
             pinnedRowCount: 3,
@@ -67,7 +66,7 @@ struct HistoryDragPreviewTests {
         #expect(backMove?.to == 1)
         #expect(preview.rows.map(\.id) == [b, a, c, plain].map(\.id))
 
-        // 指针停在空槽上：不产生移动。
+        // 空槽不产生移动。
         #expect(HistoryDropPolicy.target(
             visibleIDs: preview.rows.map(\.id),
             pinnedRowCount: 3,
@@ -103,7 +102,7 @@ struct HistoryDragPreviewTests {
             placement: .after
         ))
 
-        // B 移到最前：落库锚点为 A 之前。
+        // B 移到最前，落库锚点为 A 之前。
         var toFront = try #require(makePreview(source: b))
         let frontMove = try #require(HistoryDropPolicy.target(
             visibleIDs: toFront.rows.map(\.id),

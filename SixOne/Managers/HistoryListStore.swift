@@ -1,15 +1,12 @@
-//
 //  HistoryListStore.swift
 //  SixOne
-//
 //  列表的数据源与刷新策略；读库在后台，主线程只换数组并通知视图。
-//
 
 import Foundation
 import Observation
 import os
 
-/// 历史列表数据源：只取最近一窗行（浏览与搜索共用上限），更早的靠搜索回溯。
+/// 历史列表数据源：只取最近一窗行（浏览/搜索共用上限），更早的靠搜索回溯。
 @Observable
 final class HistoryListStore {
     private let repository: ClipboardHistoryRepository
@@ -31,6 +28,10 @@ final class HistoryListStore {
     private var isListVisible = true
     /// 收起期间来过新的复制；唤出时据此放弃旧滚动锚点，停到新的顶部。
     private var receivedNewContentWhileHidden = false
+    /// 收起期间新内容到达时的复位钩子；返回 true 表示已启动整窗加载，跳过常规处理。
+    @ObservationIgnored var onNewContentWhileHidden: (() -> Bool)?
+    /// 排着或正在跑的事件处理数。
+    @ObservationIgnored private var pendingEventWork = 0
     private(set) var query = ""
     /// 当前全部筛选条件；与 `query` 一起构成后台查询条件。
     private(set) var filter = HistoryFilter.none
@@ -46,7 +47,7 @@ final class HistoryListStore {
         HistoryQuery(text: query, filter: filter)
     }
 
-    /// `rows` 对应的完整查询；删除待接替用。
+    /// `rows` 对应的完整查询，删除待接替时用。
     var rowsActiveQuery: HistoryQuery {
         HistoryQuery(text: rowsQuery, filter: rowsFilter)
     }
@@ -70,15 +71,16 @@ final class HistoryListStore {
     init(repository: ClipboardHistoryRepository, events: ClipboardHistoryEventBus) {
         self.repository = repository
         self.eventBus = events
-        // 推迟一轮主线程再处理，避免读到发布方的写库中间状态；
-        // 串成一条任务链，事件必须按发布顺序落定。
+        // 推迟一轮主线程处理避免读到写库中间状态；串成任务链保证事件按发布顺序落定。
         eventObservation = events.observe { [weak self] event in
             guard let self else { return }
+            self.pendingEventWork += 1
             let previous = self.eventTask
             self.eventTask = Task { [weak self] in
                 await previous?.value
                 guard let self else { return }
                 await self.handle(event)
+                self.pendingEventWork -= 1
             }
         }
     }
@@ -106,7 +108,6 @@ final class HistoryListStore {
         startWindowLoad()
     }
 
-    /// 只换筛选、保留当前搜索词。
     func setFilter(_ newFilter: HistoryFilter) {
         setQuery(HistoryQuery(text: query, filter: newFilter))
     }
@@ -171,6 +172,12 @@ final class HistoryListStore {
     func waitForPendingEvents() async {
         await eventTask?.value
     }
+
+    /// 收到过尚未消费的收起期新复制。
+    var hasNewContentWhileHidden: Bool { receivedNewContentWhileHidden }
+
+    /// 还有事件排队或处理中。
+    var hasPendingEvents: Bool { pendingEventWork > 0 }
 
     /// 记录视口顶行；深处攒下的刷新回到顶部再执行。
     func noteTopVisibleIndex(_ index: Int) {
@@ -337,7 +344,7 @@ final class HistoryListStore {
         invalidatePendingLoad()
     }
 
-    /// 本地已经改过 rows：让更早发出的整窗加载作废，避免它用旧快照把改动盖回去。
+    /// 本地已改 rows：作废更早发出的整窗加载，避免旧快照盖回改动。
     private func invalidatePendingLoad() {
         generation &+= 1
         isLoading = false
@@ -358,7 +365,7 @@ final class HistoryListStore {
         switch event {
         case .inserted(let id):
             // 只有真新增内容才作数；面板内复制/粘贴发的是 touched，深浏览的连续性不受影响。
-            if !isListVisible { receivedNewContentWhileHidden = true }
+            if !isListVisible, noteNewContentWhileHidden() { return }
             if isSearching || isFiltering {
                 // 搜索态或筛选态无法确认新条目是否命中，整窗重取最稳。
                 startWindowLoad()
@@ -374,7 +381,7 @@ final class HistoryListStore {
         case .trimmed:
             refreshAfterContentChange()
         case .cleared:
-            // 条目清空：与滚动位置无关地立即清空，视口锚点归零，否则后续拷贝会被误判为滚到深处。
+            // 清空历史：立即清空并将视口锚点归零，否则后续拷贝会被误判为滚到深处。
             topVisibleIndex = 0
             rows = []
             pinnedRowCount = 0
@@ -384,7 +391,7 @@ final class HistoryListStore {
             startWindowLoad()
         case .touched(let id, let isExternal):
             // 外部复制命中已有条目（去重置顶）同样算有新复制；面板内复制/粘贴不算。
-            if isExternal, !isListVisible { receivedNewContentWhileHidden = true }
+            if isExternal, !isListVisible, noteNewContentWhileHidden() { return }
             if isSearching {
                 startWindowLoad()
             } else if !rowsMatchActiveQuery {
@@ -444,6 +451,12 @@ final class HistoryListStore {
         }
     }
 
+    /// 记下收起期新内容并交给复位钩子；返回 true 表示钩子已接管刷新。
+    private func noteNewContentWhileHidden() -> Bool {
+        receivedNewContentWhileHidden = true
+        return onNewContentWhileHidden?() ?? false
+    }
+
     /// 行快照是否命中当前筛选；搜索条件由仓库判定。
     private func rowMatchesActiveFilter(_ row: HistoryRow) -> Bool {
         filter.matches(
@@ -454,7 +467,7 @@ final class HistoryListStore {
         )
     }
 
-    /// 最近窗口里出现过的来源 App；面板唤出时预热。读取失败返回 nil，保留旧候选。
+    /// 最近窗口里的来源 App，面板唤出时预热；读取失败返回 nil 保留旧候选。
     func sourceApplications() async -> [String]? {
         do {
             return try await repository.sourceApplications(limit: windowLimit)

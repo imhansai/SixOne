@@ -1,4 +1,3 @@
-//
 //  ViewAnchor.swift
 //  SixOne
 //  把 SwiftUI 控件位置暴露成 AppKit 视图，供需要 NSView 锚点的系统面板使用。

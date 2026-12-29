@@ -1,8 +1,6 @@
-//
 //  QuickPasteRowNumberTests.swift
 //  SixOneTests
 //  编号从完整可见范围首行起算，一屏最多 9 条。
-//
 
 import Testing
 @testable import SixOne

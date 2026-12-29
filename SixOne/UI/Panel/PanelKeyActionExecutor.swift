@@ -1,9 +1,6 @@
-//
 //  PanelKeyActionExecutor.swift
 //  SixOne
-//
 //  执行 `PanelKeyRouter` 判定出的动作；返回 false 表示事件继续交给 AppKit。
-//
 
 import AppKit
 
@@ -49,7 +46,6 @@ final class PanelKeyActionExecutor {
         self.fullItem = fullItem
     }
 
-    /// 执行判定出的动作。返回 false 表示这一步没做成，事件继续交给 AppKit。
     func apply(_ action: PanelKeyAction) -> Bool {
         switch action {
         case .consume:

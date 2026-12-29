@@ -1,13 +1,10 @@
-//
 //  ClipboardHistoryQuery.swift
 //  SixOne
-//
 //  历史读取条件：搜索词 + 筛选（分组 / 类型 / 来源 / 日期）；值类型便于列表比较迟到结果。
-//
 
 import Foundation
 
-/// 最近活动时间区间；按本地自然日切分，与列表里「今天 / 昨天」的理解一致。
+/// 最近活动时间区间；按本地自然日切分，与列表「今天 / 昨天」一致。
 nonisolated enum HistoryDateRange: String, CaseIterable, Hashable, Sendable {
     case today
     case yesterday
@@ -42,7 +39,7 @@ nonisolated enum HistoryDateRange: String, CaseIterable, Hashable, Sendable {
     }
 }
 
-/// 历史列表的全部筛选维度；区内取并集、维度之间取交集，空集合表示该维度不过滤。
+/// 全部筛选维度；区内并集、维度间交集，空集合表示该维度不过滤。
 nonisolated struct HistoryFilter: Hashable, Sendable {
     var collections: Set<UUID> = []
     var kinds: Set<ClipboardItemKind> = []
@@ -126,11 +123,6 @@ nonisolated struct HistoryFilter: Hashable, Sendable {
             guard inRange else { return false }
         }
         return true
-    }
-
-    /// 收起期间有新复制：放弃筛选，保证新条目可见；否则保留上次筛选。
-    func restoredOnShow(hasNewContent: Bool) -> HistoryFilter {
-        hasNewContent ? .none : self
     }
 }
 

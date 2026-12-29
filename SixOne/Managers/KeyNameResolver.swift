@@ -1,9 +1,6 @@
-//
 //  KeyNameResolver.swift
 //  SixOne
-//
 //  按当前键盘布局（而非输入法）把物理 keyCode 翻成显示字符，并缓存。
-//
 
 import AppKit
 import Carbon.HIToolbox

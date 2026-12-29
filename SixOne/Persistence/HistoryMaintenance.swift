@@ -1,8 +1,6 @@
-//
 //  HistoryMaintenance.swift
 //  SixOne
-//  后台维护：保留期与外部存储预算裁剪、清空历史；独立上下文执行。
-//
+//  后台维护：保留期/外部存储预算裁剪、清空历史；置顶与已分组条目免清理；独立上下文执行。
 
 import Foundation
 import SwiftData
@@ -32,16 +30,18 @@ actor HistoryMaintenance {
         self.persist = persist ?? { try $0.save() }
     }
 
-    /// 按最后活动时间裁剪；nil 表示不限。
+    /// 按最后活动时间裁剪未置顶且未分组的条目；nil 表示不限。
     func trimToRetention(interval: TimeInterval?) async -> MaintenanceResult {
         guard let interval else { return MaintenanceResult() }
         let cutoff = Date().addingTimeInterval(-interval)
         let context = ModelContext(container)
         var deleted = 0
         while true {
-            var descriptor = FetchDescriptor<ClipboardItem>(
-                predicate: #Predicate { $0.lastActivityAt < cutoff && $0.pinnedAt == nil }
-            )
+            let predicate = Predicate(all: [
+                #Predicate<ClipboardItem> { $0.lastActivityAt < cutoff },
+                Self.trimEligiblePredicate(),
+            ])
+            var descriptor = FetchDescriptor<ClipboardItem>(predicate: predicate)
             descriptor.fetchLimit = Self.batchSize
             let batch: [ClipboardItem]
             do {
@@ -64,27 +64,27 @@ actor HistoryMaintenance {
         return MaintenanceResult(deletedCount: deleted)
     }
 
-    /// 超预算时从最旧未置顶条目删起，保留最新一条未置顶；nil 不限。
+    /// 超预算时从最旧未置顶且未分组条目删起，保留最新一条同样符合条件的条目；nil 不限。
     func trimToExternalStorageBudget(limit: Int64?) async -> MaintenanceResult {
         guard let limit else { return MaintenanceResult() }
         var bytes = await externalByteCount()
         guard bytes > limit else { return MaintenanceResult() }
 
         let context = ModelContext(container)
-        guard let total = itemCount(in: context, includePinned: false), total > 1 else {
+        guard let total = trimEligibleItemCount(in: context), total > 1 else {
             return MaintenanceResult()
         }
 
         var remaining = total
         var deleted = 0
         while bytes > limit, remaining > 1 {
-            // 每批重取最新一条：裁剪期间可能有新复制写入。
-            guard let newestID = newestItemID(in: context) else { break }
+            // 每批重取最新一条可裁剪条目：裁剪期间可能有新复制写入。
+            guard let newestID = newestTrimEligibleItemID(in: context) else { break }
+            let externalStoragePredicate = #Predicate<ClipboardItem> {
+                $0.imageData != nil || $0.attributedTextData != nil
+            }
             var descriptor = FetchDescriptor<ClipboardItem>(
-                predicate: #Predicate {
-                    ($0.imageData != nil || $0.attributedTextData != nil)
-                        && $0.pinnedAt == nil
-                },
+                predicate: Predicate(all: [externalStoragePredicate, Self.trimEligiblePredicate()]),
                 sortBy: [SortDescriptor(\.recencyID)]
             )
             descriptor.fetchLimit = Self.budgetBatchSize
@@ -120,13 +120,14 @@ actor HistoryMaintenance {
         do {
             while true {
                 var descriptor = FetchDescriptor<ClipboardItem>(
-                    predicate: #Predicate { $0.pinnedAt == nil },
+                    predicate: Self.trimEligiblePredicate(),
                     sortBy: [SortDescriptor(\.recencyID)]
                 )
                 if let cursor {
-                    descriptor.predicate = #Predicate {
-                        $0.recencyID > cursor && $0.pinnedAt == nil
-                    }
+                    descriptor.predicate = Predicate(all: [
+                        #Predicate<ClipboardItem> { $0.recencyID > cursor },
+                        Self.trimEligiblePredicate(),
+                    ])
                 }
                 descriptor.fetchLimit = Self.batchSize
                 let batch = try context.fetch(descriptor)
@@ -150,12 +151,18 @@ actor HistoryMaintenance {
         return MaintenanceResult(deletedCount: deleted, failureReason: reason)
     }
 
-    private func itemCount(in context: ModelContext, includePinned: Bool) -> Int? {
+    private static func trimEligiblePredicate() -> Predicate<ClipboardItem> {
+        Predicate(all: [
+            #Predicate<ClipboardItem> { $0.pinnedAt == nil },
+            #Predicate<ClipboardItem> { $0.collectionID == nil },
+        ])
+    }
+
+    private func trimEligibleItemCount(in context: ModelContext) -> Int? {
         do {
-            var descriptor = FetchDescriptor<ClipboardItem>()
-            if !includePinned {
-                descriptor.predicate = #Predicate { $0.pinnedAt == nil }
-            }
+            let descriptor = FetchDescriptor<ClipboardItem>(
+                predicate: Self.trimEligiblePredicate()
+            )
             return try context.fetchCount(descriptor)
         } catch {
             logger.error("预算裁剪：计数失败：\(error.localizedDescription, privacy: .public)")
@@ -163,9 +170,9 @@ actor HistoryMaintenance {
         }
     }
 
-    private func newestItemID(in context: ModelContext) -> UUID? {
+    private func newestTrimEligibleItemID(in context: ModelContext) -> UUID? {
         var descriptor = FetchDescriptor<ClipboardItem>(
-            predicate: #Predicate { $0.pinnedAt == nil },
+            predicate: Self.trimEligiblePredicate(),
             sortBy: [SortDescriptor(\.recencyID, order: .reverse)]
         )
         descriptor.fetchLimit = 1

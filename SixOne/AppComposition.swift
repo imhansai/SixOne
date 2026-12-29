@@ -1,9 +1,6 @@
-//
 //  AppComposition.swift
 //  SixOne
-//
 //  组合根：数据层、面板与全局快捷键的装配与接线，便于脱离 NSApplication 测试。
-//
 
 import Foundation
 import SwiftData

@@ -1,9 +1,6 @@
-//
 //  SettingsView.swift
 //  SixOne
-//
 //  设置窗口外壳：侧栏 + 详情区 + 前进/后退。
-//
 
 import SwiftUI
 

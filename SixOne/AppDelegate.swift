@@ -1,4 +1,3 @@
-//
 //  AppDelegate.swift
 //  SixOne
 
@@ -96,8 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         let wasPanelVisible = composition?.controller.isPanelVisible ?? false
         // 设置窗口已显示时应用已是常规身份，无需交还激活。
         let settingsVisible = settingsWindowController?.window?.isVisible == true
-        // 激活态下切常规身份会让系统菜单栏留在上一个应用手里；
-        // 先收起面板交还激活，等应用真正退出前台后再显示设置窗口。
+        // 激活态切常规身份会让系统菜单栏留在上一个应用手里；先收起面板交还激活，退出前台后再显示设置。
         let handedOff = composition?.controller.hide(
             restoresPreviousApplication: !settingsVisible
         ) ?? false

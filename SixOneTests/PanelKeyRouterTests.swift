@@ -1,4 +1,3 @@
-//
 //  PanelKeyRouterTests.swift
 //  SixOneTests
 //  窗口级 pre-dispatch 路由：面板只接少数键，其余交回 AppKit。

@@ -1,4 +1,3 @@
-//
 //  GroupFileListView.swift
 //  SixOne
 
@@ -19,7 +18,6 @@ struct GroupFileListView: View {
     let isScrollBlocked: Bool
     /// 按住 ⌘ 时的编号范围。
     let quickPasteRange: ClosedRange<Int>?
-    /// 发布完整可见行范围。
     let onVisibleRowRangeChanged: ((ClosedRange<Int>) -> Void)?
     let onSelect: (Int?) -> Void
     let onPreview: (Int) -> Void

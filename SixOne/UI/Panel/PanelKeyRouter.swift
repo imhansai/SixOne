@@ -1,4 +1,3 @@
-//
 //  PanelKeyRouter.swift
 //  SixOne
 //  窗口 pre-dispatch 路由：只接管响应链表达不了、又必须保留的键，其余交给 AppKit。

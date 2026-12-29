@@ -1,9 +1,6 @@
-//
 //  PasteboardFormat.swift
 //  SixOne
-//
 //  剪贴板图像格式知识：扩展名判定、粘贴板类型映射与只读容器头的位图校验。
-//
 
 import AppKit
 import ImageIO
@@ -22,7 +19,6 @@ nonisolated enum PasteboardFormat {
 
     static let icnsContentType = "ICNS"
 
-    /// 位图粘贴板类型：TIFF、ICNS 或 PNG。
     static func pasteboardType(forContentType contentType: String?) -> NSPasteboard.PasteboardType {
         switch (contentType ?? "").uppercased() {
         case "TIFF", "TIF": return .tiff
@@ -31,7 +27,6 @@ nonisolated enum PasteboardFormat {
         }
     }
 
-    /// 条目标题里的扩展名：ICNS 单独认，未知类型沿用 png。
     static func titleExtension(forContentType contentType: String?) -> String {
         let name = (contentType ?? "").lowercased()
         if name == icnsContentType.lowercased() { return name }

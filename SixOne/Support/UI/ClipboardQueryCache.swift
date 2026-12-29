@@ -1,4 +1,3 @@
-//
 //  ClipboardQueryCache.swift
 //  SixOne
 //  行渲染中的系统查询缓存（应用 URL、路径类型），主线程使用。
@@ -50,7 +49,6 @@ final class ClipboardQueryCache {
             return cached as String
         }
 
-        // 查不到 App 时退回 bundle id，但不缓存：App 可能稍后才安装。
         guard let url = appURL(for: bundleIdentifier) else { return bundleIdentifier }
         let name = Self.applicationName(at: url)
         appNames.setObject(name as NSString, forKey: key)

@@ -1,4 +1,3 @@
-//
 //  HotKeyManager.swift
 //  SixOne
 

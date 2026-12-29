@@ -1,9 +1,6 @@
-//
 //  SecurityScopedFileAccess.swift
 //  SixOne
-//
 //  沙盒文件访问权：捕获时固化安全作用域 bookmark，解析时 bookmark 优先、原路径兜底，过期重取回写。
-//
 
 import Foundation
 

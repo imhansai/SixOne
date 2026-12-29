@@ -1,8 +1,6 @@
-//
 //  PreviewSubtitle.swift
 //  SixOne
 //  预览顶栏副标题与组信息的纯格式化。
-//
 
 import Foundation
 
@@ -37,7 +35,7 @@ enum PreviewSubtitle {
         return ByteCountFormatting.string(fromByteCount: meta.totalSize)
     }
 
-    /// 文件取大小；文件夹与访达空格预览一致，取递归总大小 · 项目数，统计完成前回落到类别名。
+    /// 文件取大小；文件夹对齐访达空格预览，取递归总大小 · 项目数，统计前回落到类别名。
     static func fileStats(_ meta: PreviewFileMeta?, folderStats: FolderStats?) -> String? {
         guard let meta else { return nil }
         guard meta.isDirectory else {
@@ -53,7 +51,7 @@ enum PreviewSubtitle {
         return "\(sizeText) · \(countText)"
     }
 
-    /// 预览底部的时间行：最近修改（可选）、首次记录、最近复制。
+    /// 底部时间行：最近修改（可选）、首次记录、最近复制。
     static func timeSegments(
         lastModified: Date?,
         firstCapturedAt: Date,
@@ -78,7 +76,7 @@ enum PreviewSubtitle {
         String(format: Localizer.string("Last copied time: %@"), date.formattedTimestamp)
     }
 
-    /// 按运行时语言给数字加千分位；模板用 %@ 而非 %d，才能跟随语言的分隔符。
+    /// 按运行时语言加千分位；模板需用 %@ 而非 %d 才能跟随语言分隔符。
     static func groupedCount(_ value: Int) -> String {
         value.formatted(.number.locale(RuntimeLanguage.shared.locale))
     }

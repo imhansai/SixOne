@@ -1,10 +1,6 @@
-//
 //  GroupListTableView.swift
 //  SixOne
-//
-//  文件组列表容器：沿用历史列表的虚拟化与点击收口；选中真相在 PreviewState，
-//  行按原始下标定位。
-//
+//  文件组列表容器：沿用历史列表的虚拟化与点击收口；选中真相在 PreviewState，行按原始下标定位。
 
 import AppKit
 import SwiftUI
@@ -64,7 +60,7 @@ struct GroupListTableView: NSViewRepresentable {
         guard let tableView = scrollView.documentView as? NSTableView,
               let listScrollView = scrollView as? ListScrollView else { return }
         listScrollView.isScrollBlocked = isScrollBlocked
-        // 更新中触发的发布排到下一轮，避免写回 body 正在读的状态。
+        // 发布排到下一轮，避免写回 body 正在读的状态。
         context.coordinator.isInViewUpdate = true
         defer { context.coordinator.isInViewUpdate = false }
         context.coordinator.apply(self)
@@ -131,7 +127,7 @@ struct GroupListTableView: NSViewRepresentable {
 
         init() {
             super.init(onVisibleRowRangeChanged: nil, onScrollerLayoutChanged: nil)
-            // 空结果时表格仍撑满视口，空态说明浮在上面。
+            // 空结果时表格仍撑满视口，供上方浮层显示空态。
             pinsEmptyDocumentHeight = true
         }
 
@@ -264,7 +260,6 @@ struct GroupListTableView: NSViewRepresentable {
 
         // MARK: - 选中镜像
 
-        /// 模型 → 表格的单向选中镜像。
         func syncSelection(in tableView: NSTableView) {
             selectionMirror.sync(selectedIndex, in: tableView) { index in
                 files.firstIndex(where: { $0.index == index })
@@ -382,7 +377,13 @@ struct GroupListTableView: NSViewRepresentable {
                 rowRect: rowRect,
                 rowImage: dragImage
             )
-            let session = HistoryDragSession(itemID: file.rowID, content: content)
+            let session = HistoryDragSession(
+                itemID: file.rowID,
+                content: content,
+                isInsideSourceWindow: { [weak tableView] point in
+                    tableView?.window?.frame.contains(point) ?? false
+                }
+            )
             session.onEnd = { [weak self] outcome in self?.finishDrag(outcome) }
             dragSession = session
             draggingRowID = file.rowID

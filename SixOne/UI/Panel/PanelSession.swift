@@ -1,4 +1,3 @@
-//
 //  PanelSession.swift
 //  SixOne
 
@@ -16,10 +15,9 @@ struct PanelSession {
 
     var isDeepScroll: Bool { topVisibleIndex > ClipboardLayout.viewportRowCount }
 
-    /// 与当前行对照后的恢复结果；纯计算，副作用留给调用方。
-    /// 收起期间来过新复制就放弃旧位置：用户要看的是新顶部，不是上次停下的地方。
-    func resolve(againstRows rows: [HistoryRow], hasNewContent: Bool) -> Resolution {
-        guard !hasNewContent else {
+    /// 与当前行对照后的恢复结果；回到历史列表时放弃旧位置，回到新顶部。
+    func resolve(againstRows rows: [HistoryRow], resetsToHistoryList: Bool) -> Resolution {
+        guard !resetsToHistoryList else {
             return Resolution(selectedItemID: nil, isSelectionActive: false, scrollTarget: .top)
         }
         let loadedIDs = Set(rows.map(\.id))

@@ -1,9 +1,6 @@
-//
 //  PreviewState.swift
 //  SixOne
-//
 //  预览的对外门面：组合呈现、编辑与文件组三块状态，调用方无需感知拆分。
-//
 
 import Foundation
 import Observation
@@ -95,27 +92,22 @@ final class PreviewState {
     var groupCopyFeedbackIndex: Int? { group.copyFeedbackIndex }
     var groupCopyFeedbackRevision: Int { group.copyFeedbackRevision }
 
-    /// 单文件态是正在看的文件，列表态是选中的行；nil 时键盘动作按整条处理。
     var focusedGroupFileIndex: Int? { group.focusedFileIndex }
 
     var isGroupFilterActive: Bool { group.isFilterActive }
 
-    /// 预览停在组内列表。
     var isGroupOverview: Bool { mode.isGroupOverview }
 
     var visibleGroupFileIndices: [Int] {
         group.visibleIndices(item: presentation.item, scopedURLs: presentation.scopedGroupURLs)
     }
 
-    /// 更新筛选词；选中行被筛掉时清空选中，并重新定位滚动。
     func setGroupFilterText(_ text: String) {
         group.setFilterText(text, item: presentation.item, scopedURLs: presentation.scopedGroupURLs)
     }
 
-    /// ⌘F 聚焦顶栏筛选框；视图重建时靠 `groupFilterNeedsFocus` 补聚焦。
     func focusGroupFilter() { group.focusFilter() }
 
-    /// 焦点落定后清掉待聚焦标记，避免下次重建再抢焦点。
     func groupFilterFocusDidChange(_ focused: Bool) { group.filterFocusDidChange(focused) }
 
     func cancelGroupFilter() {
@@ -124,7 +116,6 @@ final class PreviewState {
 
     func dismissGroupFilter() { group.dismissFilter() }
 
-    /// ↓ 进列表：已有选中保持不变，否则落到第一行。
     func moveFromGroupFilterToList() {
         group.moveFromFilterToList(item: presentation.item, scopedURLs: presentation.scopedGroupURLs)
     }
@@ -134,10 +125,8 @@ final class PreviewState {
     func showGroupOverview() { group.showOverview() }
     func selectGroupFile(_ index: Int?) { group.selectFile(index) }
 
-    /// 触发某项的复制反馈。
     func markGroupFileCopied(at index: Int) { group.markFileCopied(at: index) }
 
-    /// 可见位置映射回组内原始下标。
     func groupFileIndex(atVisiblePosition position: Int) -> Int? {
         group.fileIndex(atVisiblePosition: position, visibleIndices: visibleGroupFileIndices)
     }
@@ -146,7 +135,6 @@ final class PreviewState {
         group.canMoveSelection(by: delta, visibleIndices: visibleIndices)
     }
 
-    /// 列表态移动一行；返回 false 表示已到边界，不再切换外层历史。
     @discardableResult
     func moveGroupSelection(by delta: Int, visibleIndices: [Int]) -> Bool {
         group.moveSelection(by: delta, visibleIndices: visibleIndices)
@@ -167,7 +155,6 @@ final class PreviewState {
         group.jumpFile(toFirst: toFirst, visibleIndices: visibleIndices)
     }
 
-    /// 单文件态在筛选结果里的位置（1-based）与总数；无筛选时为组内原始位置。
     var viewingGroupFilePosition: (position: Int, total: Int)? {
         group.viewingPosition(item: presentation.item, scopedURLs: presentation.scopedGroupURLs)
     }

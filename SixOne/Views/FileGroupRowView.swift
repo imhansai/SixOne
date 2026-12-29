@@ -1,8 +1,6 @@
-//
 //  FileGroupRowView.swift
 //  SixOne
 //  组内单行：缩略图/文件图标、名称与大小、复制反馈与右键菜单。
-//
 
 import AppKit
 import Observation
@@ -88,7 +86,6 @@ struct FileGroupRow: View {
     let state: FileGroupRowState
     let rowID: UUID
     let clickTracker: RowClickTracker
-    /// 快速粘贴编号。
     var shortcutNumber: Int? = nil
     let isSelected: Bool
     let isListActive: Bool
@@ -133,11 +130,11 @@ struct FileGroupRow: View {
         ) {
             leadingIcon
         }
-        // 内容变化时重跑；迟到的缩略图由取消丢弃。
+        // 内容变化时重跑；迟到缩略图由取消丢弃。
         .task(id: file) {
             await state.load(file: file, cache: thumbnailCache, displayScale: displayScale)
         }
-        // 复制反馈由控制器统一发回，按钮、菜单与 ⌘C 都会闪对勾。
+        // 复制反馈由控制器统一发回，按钮、菜单与 ⌘C 均闪对勾。
         .onChange(of: context.previewState.groupCopyFeedbackRevision) { _, _ in
             guard context.previewState.groupCopyFeedbackIndex == index else { return }
             state.markCopied()

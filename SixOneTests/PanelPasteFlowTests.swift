@@ -1,8 +1,6 @@
-//
 //  PanelPasteFlowTests.swift
 //  SixOneTests
-//  粘贴链路：权限/事件探测在改动任何东西之前失败；激活后只在目标真正回到前台时投递 ⌘V。
-//
+//  粘贴链路：权限/事件探测须先于任何改动失败；目标真正回到前台才投递 ⌘V。
 
 import AppKit
 import Foundation
@@ -21,7 +19,7 @@ struct PanelPasteFlowTests {
 
         fixture.flow.paste(item)
 
-        #expect(fixture.noticeState.message != nil)
+        #expect(fixture.noticeState.message == "permission denied")
         #expect(fixture.harness.pasteboard.lastWrite == nil)
         #expect(fixture.hideCount == 0)
         #expect(fixture.scheduler.count == 0)
@@ -137,6 +135,28 @@ struct PanelPasteFlowTests {
         #expect(fixture.apps.activated.isEmpty)
         #expect(fixture.eventPoster.postedCount == 0)
         #expect(fixture.feedback.beeps == 1)
+    }
+
+    @Test("目标已在前台但本应用仍握着 key 窗口：等 key 释放后再投递")
+    func waitsForOwnKeyWindowReleaseBeforePosting() throws {
+        let fixture = try PasteFixture()
+        fixture.apps.hasOwnKeyWindow = true
+        let item = fixture.textItem("hello")
+        try fixture.insert(item)
+
+        fixture.flow.paste(item)
+        fixture.scheduler.runNext()
+
+        #expect(fixture.eventPoster.postedCount == 0)
+        #expect(fixture.scheduler.count == 1)
+
+        fixture.apps.hasOwnKeyWindow = false
+        fixture.clock.now = fixture.clock.now.addingTimeInterval(0.02)
+        fixture.scheduler.runNext()
+
+        #expect(fixture.eventPoster.postedCount == 1)
+        #expect(fixture.feedback.beeps == 0)
+        #expect(fixture.scheduler.count == 0)
     }
 
     @Test("普通粘贴保留富文本")
@@ -279,6 +299,7 @@ private final class FakePasteEventPoster: PasteEventPosting {
 private final class FakePasteApplicationController: PasteApplicationControlling {
     var isAppActive = true
     var frontmostProcessIdentifier: pid_t?
+    var hasOwnKeyWindow = false
     var terminated = false
     private(set) var activated: [NSRunningApplication] = []
     private(set) var yielded: [NSRunningApplication] = []
@@ -299,6 +320,7 @@ private final class FakePasteApplicationController: PasteApplicationControlling 
 @MainActor
 private final class FakePastePermissionChecker: PastePermissionChecking {
     var granted = true
+    var denialMessage = "permission denied"
 
     func ensureGranted() -> Bool { granted }
 }

@@ -1,15 +1,11 @@
-//
 //  HorizontalScrollBridge.swift
 //  SixOne
-//
 //  横向滚动桥：纵向滚轮转横向；只转发事件，不绘制、不参与命中测试。
-//
 
 import AppKit
 import SwiftUI
 
-/// 挂在横向 `ScrollView` 内容上。横向 `ScrollView` 不处理纵向滚轮，
-/// 鼠标滚轮悬在筛选条上会没反应。
+/// 挂在横向 `ScrollView` 内容上：横向视图不处理纵向滚轮，悬在筛选条上会没反应。
 struct HorizontalScrollBridge: NSViewRepresentable {
     /// 预览等模式下列表不可交互，把滚轮还给上面的预览。
     var isEnabled = true
@@ -32,7 +28,6 @@ struct HorizontalScrollBridge: NSViewRepresentable {
         var isEnabled = true
         var onHorizontalScroll: (CGFloat) -> Void = { _ in }
 
-        /// 是否已挂上窗口级监听。
         var isMonitoringEvents: Bool { eventMonitor != nil }
 
         private var eventMonitor: Any?

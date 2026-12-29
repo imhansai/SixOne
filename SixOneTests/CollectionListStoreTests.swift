@@ -1,8 +1,6 @@
-//
 //  CollectionListStoreTests.swift
 //  SixOneTests
 //  分组列表：后台加载与分组事件重载。
-//
 
 import Foundation
 import Testing

@@ -1,7 +1,5 @@
-//
 //  ShareSession.swift
 //  SixOne
-//
 
 import AppKit
 

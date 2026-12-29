@@ -1,4 +1,3 @@
-//
 //  PanelSearchSessionTests.swift
 //  SixOneTests
 //  搜索词到库查询的契约：防抖、换词回顶、Esc 清空与唤出对齐。
@@ -232,5 +231,38 @@ struct PanelSearchSessionTests {
 
         #expect(fixture.navigationState.pendingLocate == nil)
         await fixture.store.waitForPendingLoad()
+    }
+
+    @Test("新复制回列表：清空搜索与筛选、丢下待落定输入，一次查询落库")
+    func resetToHistoryListClearsSearchFilterAndDebounce() async throws {
+        let fixture = makeFixture()
+        fixture.session.filterDidChange(fixture.store.filter.toggled(kind: .text))
+        await fixture.store.waitForPendingLoad()
+        fixture.searchState.text = "abc"
+        fixture.session.textDidChange()
+        await Wait.until { fixture.store.query == "abc" }
+        await fixture.store.waitForPendingLoad()
+        // 又打了一段还没过防抖，随后就被唤出重置作废。
+        fixture.searchState.text = "abcd"
+        fixture.session.textDidChange()
+        fixture.navigationState.selectedItemID = UUID()
+        fixture.navigationState.isSelectionActive = true
+        fixture.navigationState.requestLocateInHistory(id: UUID(), rowsAbove: 1)
+        _ = fixture.navigationState.takePendingScrollCommands()
+
+        #expect(fixture.session.resetToHistoryList())
+        #expect(!fixture.session.resetToHistoryList(), "已回到无条件列表时不重复加载")
+        await fixture.store.waitForPendingLoad()
+        await Wait.settle(milliseconds: 60)
+
+        #expect(fixture.searchState.text == "")
+        #expect(fixture.store.query == "")
+        #expect(fixture.store.filter == .none)
+        #expect(fixture.navigationState.selectedItemID == nil)
+        #expect(!fixture.navigationState.isSelectionActive)
+        #expect(fixture.navigationState.pendingLocate == nil)
+        #expect(fixture.navigationState.takePendingScrollCommands().last?.target == .top)
+        let queries = await fixture.repository.requestedQueries
+        #expect(queries == ["", "abc", ""], "清空搜索与筛选合为一次查询，防抖期的词不落库")
     }
 }

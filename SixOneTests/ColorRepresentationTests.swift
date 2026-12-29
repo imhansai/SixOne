@@ -1,4 +1,3 @@
-//
 //  ColorRepresentationTests.swift
 //  SixOneTests
 //  HSL / CMYK 的换算口径。

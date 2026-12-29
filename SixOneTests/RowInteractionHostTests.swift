@@ -1,4 +1,3 @@
-//
 //  RowInteractionHostTests.swift
 //  SixOneTests
 //  行点击：单击抬手即选中，双击先选中再激活，拖出取消而应用挪走仍算。

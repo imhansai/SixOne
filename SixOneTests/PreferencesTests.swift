@@ -1,8 +1,6 @@
-//
 //  PreferencesTests.swift
 //  SixOneTests
 //  配置门面：默认值、旧 key 兼容与读写回环。
-//
 
 import Foundation
 import Testing
@@ -20,6 +18,7 @@ struct PreferencesTests {
         #expect(preferences.hotKey == HotKeySettings.default)
         #expect(preferences.ignoredAppsData == nil)
         #expect(preferences.recordsUniversalClipboard == false)
+        #expect(preferences.returnsToHistoryListOnNewCopy == true)
     }
 
     @Test("沿用既有 key，升级后配置照常读得到")
@@ -29,6 +28,7 @@ struct PreferencesTests {
             "historyStorageLimit": HistoryStorageLimit.gigabytes10.rawValue,
             "privacyIgnoredApps": Data([1, 2, 3]),
             "privacyRecordsUniversalClipboard": true,
+            "panelReturnsToHistoryListOnNewCopy": false,
             "globalHotKeyConfigured": false,
             "globalHotKeyCode": 8,
             "globalHotKeyModifiers": 0x0100,
@@ -40,6 +40,7 @@ struct PreferencesTests {
         #expect(preferences.storageLimit == .gigabytes10)
         #expect(preferences.ignoredAppsData == Data([1, 2, 3]))
         #expect(preferences.recordsUniversalClipboard)
+        #expect(preferences.returnsToHistoryListOnNewCopy == false)
         #expect(preferences.hotKey == HotKeySettings(
             isConfigured: false,
             keyCode: 8,
@@ -56,6 +57,7 @@ struct PreferencesTests {
         preferences.storageLimit = .megabytes500
         preferences.ignoredAppsData = Data([4, 5])
         preferences.recordsUniversalClipboard = true
+        preferences.returnsToHistoryListOnNewCopy = false
         preferences.hotKey = HotKeySettings(
             isConfigured: true,
             keyCode: 7,
@@ -67,6 +69,7 @@ struct PreferencesTests {
         #expect(reopened.storageLimit == .megabytes500)
         #expect(reopened.ignoredAppsData == Data([4, 5]))
         #expect(reopened.recordsUniversalClipboard)
+        #expect(reopened.returnsToHistoryListOnNewCopy == false)
         #expect(reopened.hotKey == HotKeySettings(
             isConfigured: true,
             keyCode: 7,

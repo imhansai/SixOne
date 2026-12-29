@@ -1,4 +1,3 @@
-//
 //  SettingsSidebarTests.swift
 //  SixOneTests
 //  设置侧栏：宽度范围、系统折叠按钮、折叠/展开与打开时的焦点归属。

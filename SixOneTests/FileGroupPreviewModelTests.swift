@@ -1,4 +1,3 @@
-//
 //  FileGroupPreviewModelTests.swift
 //  SixOneTests
 

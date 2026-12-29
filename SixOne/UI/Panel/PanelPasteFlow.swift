@@ -1,8 +1,6 @@
-//
 //  PanelPasteFlow.swift
 //  SixOne
 //  把条目粘进别的应用：校验 → 写回 → 收起 → 激活原应用 → 投递 ⌘V。
-//
 
 import AppKit
 import Carbon.HIToolbox
@@ -19,11 +17,12 @@ protocol PasteEventPosting {
     func postPasteShortcut()
 }
 
-/// 应用激活与前台判定。
 @MainActor
 protocol PasteApplicationControlling {
     var isAppActive: Bool { get }
     var frontmostProcessIdentifier: pid_t? { get }
+    /// 本应用是否还握着 key 窗口；快捷键唤出的非激活面板收起前也是 key。
+    var hasOwnKeyWindow: Bool { get }
     func yieldActivation(to application: NSRunningApplication)
     func activate(_ application: NSRunningApplication)
     func isTerminated(_ application: NSRunningApplication) -> Bool
@@ -32,6 +31,7 @@ protocol PasteApplicationControlling {
 @MainActor
 protocol PastePermissionChecking {
     func ensureGranted() -> Bool
+    var denialMessage: String { get }
 }
 
 /// 延后执行；测试用可手动驱动的队列。
@@ -76,6 +76,9 @@ struct SystemPasteApplicationController: PasteApplicationControlling {
     var frontmostProcessIdentifier: pid_t? {
         NSWorkspace.shared.frontmostApplication?.processIdentifier
     }
+    var hasOwnKeyWindow: Bool {
+        NSApp.keyWindow != nil || NSApp.windows.contains(where: \.isKeyWindow)
+    }
 
     func yieldActivation(to application: NSRunningApplication) {
         NSApp.yieldActivation(to: application)
@@ -93,6 +96,10 @@ struct SystemPasteApplicationController: PasteApplicationControlling {
 struct SystemPastePermissionChecker: PastePermissionChecking {
     func ensureGranted() -> Bool {
         PasteAccessPermission.shared.ensureGranted()
+    }
+
+    var denialMessage: String {
+        PasteAccessPermission.shared.denialMessage
     }
 }
 
@@ -153,8 +160,7 @@ struct PanelPasteFlow {
     }
 
     func paste(_ item: ClipboardItem, asPlainText: Bool = false, fileIndex: Int? = nil) {
-        // 按 bookmark 解析路径：文件移入废纸篓后原路径仍在，不能只看文件系统。
-        // 整组粘贴只要有任一文件还在就放行；指定 fileIndex 时只检查那一个。
+        // 按 bookmark 解析：原路径可能已在废纸篓；整组任一生效即放行，指定下标只查该文件。
         if item.kind == .file {
             let urls = manager.resolvedFileURLs(for: item)
             if let fileIndex {
@@ -179,17 +185,16 @@ struct PanelPasteFlow {
 
         // 未授权时提示并申请，本次不投递。
         guard environment.permissionChecker.ensureGranted() else {
-            noticeState.message = Localizer.string(
-                "Accessibility permission required to paste into other apps. Grant it when prompted or in System Settings, then try Return or double-click again."
-            )
+            noticeState.message = environment.permissionChecker.denialMessage
             return
         }
 
         // 先探测事件再动剪贴板：投递发生在收起之后，失败提示已没人看得到。
         guard environment.eventPoster.canPostPasteShortcut() else {
             logger.error("无法创建 ⌘V 键盘事件，已放弃本次粘贴（剪贴板未改动）")
-            noticeState.message = Localizer.string(
-                "Could not send ⌘V to the previous app. Nothing was changed — check the Accessibility permission and try again."
+            noticeState.message = String(
+                format: Localizer.string("Could not send ⌘V to the previous app. Nothing was changed — check the “%@” permission and try again."),
+                PasteAccessPermission.settingsPaneName
             )
             return
         }
@@ -227,7 +232,8 @@ struct PanelPasteFlow {
             return
         }
         let deadline = deadline ?? environment.clock.now.addingTimeInterval(Self.activationTimeout)
-        if environment.applicationController.frontmostProcessIdentifier == target.processIdentifier {
+        if environment.applicationController.frontmostProcessIdentifier == target.processIdentifier,
+           !environment.applicationController.hasOwnKeyWindow {
             environment.eventPoster.postPasteShortcut()
             return
         }

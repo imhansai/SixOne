@@ -1,4 +1,3 @@
-//
 //  StoreStorageTests.swift
 //  SixOneTests
 //  真实文件库验证大字段落在库外（`.externalStorage` 确实生效）。
@@ -48,7 +47,7 @@ private struct StoreFixture {
         }
     }
 
-    /// 是否出现外部存储目录（Core Data 存放 `.externalStorage` 数据）。
+    /// 是否存在外部存储目录（存放 `.externalStorage` 数据）。
     var hasExternalDataFiles: Bool {
         let enumerator = FileManager.default.enumerator(
             at: directory,

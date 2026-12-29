@@ -1,8 +1,6 @@
-//
 //  StoreRecoveryTests.swift
 //  SixOneTests
 //  损坏库兜底：主库、边车文件与外部存储一起改名，新库不继承旧 blob。
-//
 
 import Foundation
 import Testing

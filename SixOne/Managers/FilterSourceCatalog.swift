@@ -1,9 +1,6 @@
-//
 //  FilterSourceCatalog.swift
 //  SixOne
-//
 //  筛选弹层的来源候选：面板每次唤出时刷新，打开弹层直接读缓存，避免首帧长高。
-//
 
 import Foundation
 import Observation

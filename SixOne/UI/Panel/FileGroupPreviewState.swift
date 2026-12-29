@@ -1,9 +1,6 @@
-//
 //  FileGroupPreviewState.swift
 //  SixOne
-//
 //  文件组预览状态：组内选中、筛选、滚动请求与复制反馈。
-//
 
 import Foundation
 import Observation
@@ -150,13 +147,11 @@ final class FileGroupPreviewState {
         }
     }
 
-    /// 触发某项的复制反馈。
     func markFileCopied(at index: Int) {
         copyFeedbackIndex = index
         copyFeedbackRevision &+= 1
     }
 
-    /// 可见位置映射回组内原始下标。
     func fileIndex(atVisiblePosition position: Int, visibleIndices: [Int]) -> Int? {
         guard visibleIndices.indices.contains(position) else { return nil }
         return visibleIndices[position]

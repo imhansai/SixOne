@@ -1,4 +1,3 @@
-//
 //  LocalizationCoverageTests.swift
 //  SixOneTests
 //  字面量键须都在 `Localizable.xcstrings`；读不到仓库（沙盒）时跳过整个套件。

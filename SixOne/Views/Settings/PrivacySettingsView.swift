@@ -1,7 +1,5 @@
-//
 //  PrivacySettingsView.swift
 //  SixOne
-//
 
 import AppKit
 import SwiftUI

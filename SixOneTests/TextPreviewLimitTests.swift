@@ -1,7 +1,5 @@
-//
 //  TextPreviewLimitTests.swift
 //  SixOneTests
-//
 
 import Foundation
 import Testing

@@ -1,10 +1,6 @@
-//
 //  PanelWindowLifecycle.swift
 //  SixOne
-//
-//  面板窗口生命周期：显示/收起、定位、会话恢复与外部点击监听；
-//  焦点判定、窗口事件与 Quick Look 播放分别交给协作者。
-//
+//  面板窗口生命周期：显示/收起、定位、会话恢复与外部点击；焦点判定、窗口事件与 Quick Look 播放交给协作者。
 
 import AppKit
 import QuickLookUI
@@ -26,6 +22,8 @@ final class PanelWindowLifecycle {
     private let quickPasteHintState: QuickPasteHintState
     private let cursor: PanelSelectionCursor
     private let sharing: PanelSharing
+    private let searchSession: PanelSearchSession
+    private let settings: SettingsStore?
 
     private let focusGuard: PanelFocusGuard
     private let quickLook: PanelQuickLookPlayback
@@ -37,12 +35,18 @@ final class PanelWindowLifecycle {
     }
     /// 收起那一拍摘掉设置窗口的 key/main 候选，收完恢复（未建窗口时无需做事）。
     var setSettingsKeyAndMainSuspended: ((_ suspended: Bool) -> Void)?
-    /// 面板显示/收起时回调。
     var onVisibilityChange: ((Bool) -> Void)?
 
     /// 上次收起时的界面快照；首次唤出前为 nil。
     private var session: PanelSession?
     private var previousApplication: NSRunningApplication?
+    /// 等待数据落定再上屏的唤出；期间再次 toggle 可取消。
+    private var pendingShow: Task<Void, Never>?
+
+    private struct ShowPreparation {
+        let hasNewContent: Bool
+        let returnsToList: Bool
+    }
 
     init(
         panel: ClipboardPanel,
@@ -60,7 +64,9 @@ final class PanelWindowLifecycle {
         dragState: DragState,
         quickPasteHintState: QuickPasteHintState,
         cursor: PanelSelectionCursor,
-        sharing: PanelSharing
+        sharing: PanelSharing,
+        searchSession: PanelSearchSession,
+        settings: SettingsStore?
     ) {
         self.panel = panel
         self.manager = manager
@@ -78,6 +84,8 @@ final class PanelWindowLifecycle {
         self.quickPasteHintState = quickPasteHintState
         self.cursor = cursor
         self.sharing = sharing
+        self.searchSession = searchSession
+        self.settings = settings
         self.focusGuard = PanelFocusGuard(
             panel: panel,
             shareState: shareState,
@@ -103,9 +111,14 @@ final class PanelWindowLifecycle {
                 self.sharing.finishPickingSessions()
             }
         )
+        store.onNewContentWhileHidden = { [weak self] in
+            self?.resetForHiddenNewContent() ?? false
+        }
     }
 
     isolated deinit {
+        pendingShow?.cancel()
+        store.onNewContentWhileHidden = nil
         eventMonitor?.removeAll()
     }
 
@@ -117,13 +130,15 @@ final class PanelWindowLifecycle {
     func toggle(anchor: PanelAnchor) {
         if panel.isVisible {
             hide()
+        } else if pendingShow != nil {
+            cancelPendingShow()
         } else {
             show(anchor: anchor)
         }
     }
 
     func show(anchor: PanelAnchor) {
-        guard !panel.isVisible else { return }
+        guard !panel.isVisible, pendingShow == nil else { return }
         previousApplication = NSWorkspace.shared.frontmostApplication
         // 此刻前台仍是原应用：先认领唤出前那次复制，归属不会被面板激活改掉。
         let hadUnpolledPasteboardChange = manager.hasUnpolledPasteboardChange
@@ -131,6 +146,54 @@ final class PanelWindowLifecycle {
         // 面板内的复制/剪切不进入历史。
         manager.setPasteboardCaptureSuspended(true)
         positionPanel(anchor: anchor)
+
+        let hasNewContent = store.hasNewContentWhileHidden
+            || hadUnpolledPasteboardChange
+            || manager.hasUnpolledPasteboardChange
+        let returnsToList = hasNewContent && returnsToHistoryListOnNewCopy
+        if returnsToList {
+            // 在面板可见前复位；数据未落定就等完再上屏，首帧直接是最终列表。
+            previewState.close()
+            searchSession.resetToHistoryList()
+        }
+        let preparation = ShowPreparation(hasNewContent: hasNewContent, returnsToList: returnsToList)
+        let needsSettling = returnsToList
+            && (hadUnpolledPasteboardChange || store.isLoading || store.hasPendingEvents)
+        guard needsSettling else {
+            finishShow(preparation)
+            return
+        }
+        pendingShow = Task { [weak self] in
+            guard let self else { return }
+            if hadUnpolledPasteboardChange {
+                await self.manager.waitForPendingCapture()
+            }
+            await self.store.waitForPendingEvents()
+            await self.store.waitForPendingLoad()
+            guard !Task.isCancelled else { return }
+            self.pendingShow = nil
+            self.finishShow(preparation)
+        }
+    }
+
+    private var returnsToHistoryListOnNewCopy: Bool {
+        settings?.returnsToHistoryListOnNewCopy ?? Preferences.defaultReturnsToHistoryListOnNewCopy
+    }
+
+    /// 收起期间的新复制：开启时立即复位到列表并预取；返回是否已启动整窗加载。
+    private func resetForHiddenNewContent() -> Bool {
+        guard returnsToHistoryListOnNewCopy else { return false }
+        previewState.close()
+        return searchSession.resetToHistoryList()
+    }
+
+    private func cancelPendingShow() {
+        pendingShow?.cancel()
+        pendingShow = nil
+        manager.setPasteboardCaptureSuspended(false)
+    }
+
+    private func finishShow(_ preparation: ShowPreparation) {
         present()
         noticeState.message = nil
         searchState.isFocused = false
@@ -141,7 +204,7 @@ final class PanelWindowLifecycle {
         sharing.finishPickingSessions()
         shareState.stage = .idle
         store.setListVisible(true)
-        restoreSession(hadUnpolledPasteboardChange: hadUnpolledPasteboardChange)
+        restoreSession(preparation)
         panelState.isVisible = true
         installMonitors()
         onVisibilityChange?(true)
@@ -150,6 +213,10 @@ final class PanelWindowLifecycle {
     /// 返回是否已请求交还激活（交接由系统异步完成）。
     @discardableResult
     func hide(restoresPreviousApplication: Bool = true) -> Bool {
+        if pendingShow != nil {
+            cancelPendingShow()
+            return false
+        }
         guard panel.isVisible || panelState.isVisible else { return false }
         dragState.clear()
         // 延后一拍结束挂着的 sheet：按钮点击可能已让它进入关闭动画，避免覆盖已选结果。
@@ -229,19 +296,13 @@ final class PanelWindowLifecycle {
         )
     }
 
-    /// 接回上次的预览、选中与滚动锚点；收起期间来过新复制就停到新顶部，停得深才不重载。
-    /// `hadUnpolledPasteboardChange` 是唤出前刚认领的那次变化：入库还在后台路上。
-    private func restoreSession(hadUnpolledPasteboardChange: Bool) {
-        let storeHasNewContent = store.takeNewContentWhileHidden()
-        let hasNewContent = storeHasNewContent
-            || hadUnpolledPasteboardChange
-            || manager.hasUnpolledPasteboardChange
-        // 收起期间有新复制：放弃全部筛选，否则新条目可能被筛掉而看不见。
-        let restoredFilter = store.filter.restoredOnShow(hasNewContent: hasNewContent)
-        if restoredFilter != store.filter {
-            store.setQuery(HistoryQuery(text: store.query, filter: restoredFilter))
-        }
-        if hasNewContent || store.hasStaleDateFilter || !(session?.isDeepScroll ?? false) {
+    /// 接回上次预览、选中与滚动锚点；有新复制停到新顶部，停得深才不重载。
+    private func restoreSession(_ preparation: ShowPreparation) {
+        _ = store.takeNewContentWhileHidden()
+        let hasNewContent = preparation.hasNewContent
+        let returnsToList = preparation.returnsToList
+        // 回到列表时 show 已复位并等到窗口落定，这里不再取窗。
+        if !returnsToList, hasNewContent || store.hasStaleDateFilter || !(session?.isDeepScroll ?? false) {
             store.loadLatest()
         }
 
@@ -254,7 +315,7 @@ final class PanelWindowLifecycle {
 
         quickLook.restoreIfNeeded(hasPreview: previewState.item != nil)
 
-        if let resolution = session?.resolve(againstRows: store.rows, hasNewContent: hasNewContent) {
+        if let resolution = session?.resolve(againstRows: store.rows, resetsToHistoryList: returnsToList) {
             cursor.selectedItemID = resolution.selectedItemID
             navigationState.isSelectionActive = resolution.isSelectionActive
             switch resolution.scrollTarget {

@@ -1,9 +1,6 @@
-//
 //  FakeHistoryRepository.swift
 //  SixOneTests
-//
 //  可控延迟的读口替身，用于验证不阻塞调用方与迟到结果丢弃。
-//
 
 import Foundation
 @testable import SixOne
@@ -113,7 +110,7 @@ actor FakeHistoryRepository: ClipboardHistoryRepository {
         return Array(all[(index + 1)...].prefix(limit))
     }
 
-    /// 等该查询返回过结果（超时返回 false），避免断言因查询未发起而恒真。
+    /// 等该查询返回结果（超时返回 false），避免断言因未发起而恒真。
     func waitUntilReturned(_ query: String, timeout: Duration = .seconds(5)) async -> Bool {
         let deadline = ContinuousClock.now + timeout
         while ContinuousClock.now < deadline {

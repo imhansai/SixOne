@@ -1,20 +1,15 @@
-//
 //  ClipboardItemDerivation.swift
 //  SixOne
-//
-//  条目派生值的纯工具：去重 key、搜索快照、标题生成与链接判定，模型只负责存取字段。
-//
+//  条目派生值工具：去重 key、搜索快照、标题与链接判定；模型只负责存取。
 
 import CryptoKit
 import Foundation
 
 nonisolated extension ClipboardItem {
-    /// 链接条目的可打开 URL。
     var linkURL: URL? {
         kind == .link ? Self.linkURL(from: text) : nil
     }
 
-    /// 文本 → 带 scheme 的 URL 判定。
     static func linkURL(from text: String?) -> URL? {
         guard let text, let url = URL(string: text), url.scheme != nil else { return nil }
         return url
@@ -33,7 +28,7 @@ nonisolated enum ContentFingerprint {
         case .text:
             return "t:" + sha256Hex(text ?? "")
         case .file:
-            // 排序后哈希：文件顺序无关，也避免长路径串驻留内存。
+            // 排序后哈希：与顺序无关，且避免长路径串驻留内存。
             return "f:" + sha256Hex(filePaths.sorted().joined(separator: "\n"))
         case .image:
             guard let data = imageData else { return "i:" }
@@ -56,10 +51,10 @@ nonisolated enum ContentFingerprint {
 }
 
 nonisolated enum SearchSnapshotter {
-    /// 单行化搜索文本：空格原样保留，全空白视为 nil。
+    /// 单行搜索文本：空格保留，全空白视为 nil。
     static func normalized(_ raw: String?) -> String? {
         guard let raw else { return nil }
-        // 在 Scalar 层替换：CRLF 会被合成单个 Character，按 Character 处理会漏转。
+        // Scalar 层替换：CRLF 会合成单个 Character，按 Character 处理会漏转。
         let mappedScalars = raw.unicodeScalars.map { scalar -> Unicode.Scalar in
             lineSeparators.contains(scalar) ? Unicode.Scalar(0x20)! : scalar
         }
@@ -80,7 +75,7 @@ nonisolated enum SearchSnapshotter {
 }
 
 nonisolated enum VisibleNameNormalizer {
-    /// 空白折叠为单个空格、去掉首尾，超长截断；只有不可见字符视为未设置。
+    /// 空白折叠、去首尾、超长截断；仅不可见字符视为未设置。
     static func normalized(_ raw: String?, maxLength: Int) -> String? {
         guard let raw else { return nil }
         let collapsed = raw.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
@@ -111,7 +106,6 @@ nonisolated enum AliasNormalizer {
     /// 别名长度上限；弹窗与归一化共用。
     static let maxLength = 100
 
-    /// 空白折叠为单个空格、去掉首尾，超长截断；只有不可见字符视为未设置。
     static func normalized(_ raw: String?) -> String? {
         VisibleNameNormalizer.normalized(raw, maxLength: maxLength)
     }
@@ -165,7 +159,7 @@ nonisolated enum ItemTitleFormatter {
         }
     }
 
-    /// 空白折叠为单个空格，超过 `maxLength` 以 "..." 收尾。
+    /// 空白折叠为单空格，超长以 "..." 收尾。
     private static func singleLineTruncated(_ text: String, maxLength: Int = 200) -> String {
         let joined = text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
         return joined.count > maxLength ? String(joined.prefix(maxLength)) + "..." : joined

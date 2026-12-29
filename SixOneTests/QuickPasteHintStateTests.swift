@@ -1,8 +1,6 @@
-//
 //  QuickPasteHintStateTests.swift
 //  SixOneTests
 //  按住 ⌘ 的编号提示：延时出现、松开即收、非 ⌘/⌘⇧ 组合不出现。
-//
 
 import AppKit
 import Testing

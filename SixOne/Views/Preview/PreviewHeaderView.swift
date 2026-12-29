@@ -1,8 +1,6 @@
-//
 //  PreviewHeaderView.swift
 //  SixOne
-//  预览顶栏：普通条目的标题/副标题/动作，以及文件组总览的筛选与操作。
-//
+//  预览顶栏：普通条目与文件组总览的标题、副标题、筛选与动作。
 
 import SwiftUI
 
@@ -109,7 +107,6 @@ struct PreviewHeaderView: View {
         )
     }
 
-    /// 主标题旁的复制按钮。
     private var titleCopy: PreviewHeaderCopy? {
         PreviewHeaderCopyAction.make(
             for: item,
@@ -161,7 +158,7 @@ struct PreviewHeaderView: View {
                     : Localizer.string("Edit text")
         ) {
             if previewState.isEditing {
-                // 置位「退出即落盘」再退出编辑态。
+                // 置位「退出即落盘」后再退出编辑态。
                 previewState.finishEditing()
             } else {
                 previewState.startEditing()

@@ -1,8 +1,6 @@
-//
 //  TransientFeedbackTests.swift
 //  SixOneTests
 //  短暂反馈计时：新调度取消旧调度，取消后不再触发。
-//
 
 import Foundation
 import Testing

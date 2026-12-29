@@ -1,8 +1,6 @@
-//
 //  RowAccessibilityTests.swift
 //  SixOneTests
 //  行级无障碍文案：标题与详情用逗号连接，空详情只读标题。
-//
 
 import Testing
 @testable import SixOne

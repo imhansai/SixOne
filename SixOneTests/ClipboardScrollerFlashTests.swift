@@ -1,4 +1,3 @@
-//
 //  ClipboardScrollerFlashTests.swift
 //  SixOneTests
 //  滚动条反馈：程序化滚动调用 `flashScrollers()`；无位移的端点跳转不点亮滚动条。
@@ -354,7 +353,7 @@ struct ClipboardScrollerFlashTests {
             target: nil,
             beep: { counter.count += 1 }
         )
-        // 滚动条显隐是动画，固定延时在并行负载下会抖，故条件等待。
+        // 显隐是动画，固定延时在并行负载下会抖，故条件等待。
         let revealed = await Wait.until { knobAlpha(scrollView) > 0.5 }
 
         #expect(OffscreenHost.offsetFromTop(scrollView) == 0, "最终位置应该在顶部")

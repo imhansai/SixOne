@@ -1,9 +1,6 @@
-//
 //  PreviewEditingState.swift
 //  SixOne
-//
 //  预览编辑会话：编辑态、落盘标记与保存请求。
-//
 
 import Foundation
 import Observation

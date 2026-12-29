@@ -1,4 +1,3 @@
-//
 //  HistoryListPreviewMoveTests.swift
 //  SixOneTests
 //  列表实时让位集成：预览移动、取消回位、提交交接与规范行合并。

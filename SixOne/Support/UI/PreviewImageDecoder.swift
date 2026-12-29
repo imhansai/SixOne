@@ -1,4 +1,3 @@
-//
 //  PreviewImageDecoder.swift
 //  SixOne
 //  图片预览解码：后台完成解码、EXIF 转正与降采样，输出像素已就绪的位图。
@@ -8,8 +7,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// 不用 `NSImage(data:)`：像素解码会推迟到主线程首次绘制，造成优先级反转。
-/// 同源各档 `displaySize` 相同，换档不改变视图拟合尺寸。
+/// 不用 `NSImage(data:)`：解码会推迟到主线程绘制；同源各档 `displaySize` 相同，换档不改变拟合尺寸。
 nonisolated enum PreviewImageDecoder {
     struct Tier: Sendable {
         let bitmap: CGImage

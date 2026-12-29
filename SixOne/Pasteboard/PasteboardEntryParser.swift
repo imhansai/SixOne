@@ -1,15 +1,12 @@
-//
 //  PasteboardEntryParser.swift
 //  SixOne
-//
 //  剪贴板变化 → 待入库记录；解析与 bookmark 固化放后台（NSPasteboardItem 不能离开主线程）。
-//
 
 import AppKit
 import Foundation
 
 enum PasteboardEntryParser {
-    /// 一次复制解析出的载荷；`nonisolated` 因解析在后台线程。
+    /// 一次复制解析出的载荷；在后台线程解析，故 `nonisolated`。
     nonisolated struct Entry: Sendable {
         let kind: ClipboardItemKind
         let text: String?
@@ -41,7 +38,6 @@ enum PasteboardEntryParser {
 
         var filePath: String? { filePaths.first }
 
-        /// 多文件列：只有 2 个以上文件才落这一列。
         var groupedFilePaths: [String]? { filePaths.count > 1 ? filePaths : nil }
 
         var contentKey: String {
@@ -200,7 +196,6 @@ enum PasteboardEntryParser {
         return nil
     }
 
-    /// 原始图像数据与类型。
     private nonisolated static func imageResult(
         from item: PasteboardSnapshot.Item,
         fileURL: URL

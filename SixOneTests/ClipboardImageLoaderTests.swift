@@ -1,8 +1,6 @@
-//
 //  ClipboardImageLoaderTests.swift
 //  SixOneTests
 //  预览图片数据在后台按 id 读取，不占主线程。
-//
 
 import Foundation
 import Testing

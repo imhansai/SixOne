@@ -1,7 +1,6 @@
-//
 //  ClipboardPasteContentTests.swift
 //  SixOneTests
-//  粘贴内容构建：拖拽负载与复制写回共用同一套类型形态，文件作用域由调用方释放。
+//  粘贴内容构建：拖拽与复制写回共用类型形态，文件作用域由调用方释放。
 
 import AppKit
 import Foundation

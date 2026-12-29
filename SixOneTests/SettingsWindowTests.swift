@@ -1,4 +1,3 @@
-//
 //  SettingsWindowTests.swift
 //  SixOneTests
 

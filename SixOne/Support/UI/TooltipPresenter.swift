@@ -1,4 +1,3 @@
-//
 //  TooltipPresenter.swift
 //  SixOne
 //  自绘 tooltip 展示器：独立浮层窗口显示，避让屏幕边缘且不被滚动视图裁掉。

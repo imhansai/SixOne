@@ -1,8 +1,6 @@
-//
 //  SchemaMigrationTests.swift
 //  SixOneTests
 //  V1 库升级到当前版本：数据不丢，派生快照补齐，重复打开保持稳定。
-//
 
 import Foundation
 import SwiftData
@@ -212,7 +210,7 @@ private struct MigrationFixture {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    /// 用冻结的 V1 schema 建库，并故意清掉派生快照，模拟旧版本数据。
+    /// 冻结 V1 库并清掉派生快照，模拟旧版本数据。
     func seedV1Store() throws -> (
         textID: UUID,
         fileID: UUID,
@@ -248,7 +246,7 @@ private struct MigrationFixture {
         return (text.id, file.id, keyed.id, keyedSnapshot)
     }
 
-    /// 用冻结的 V2 schema 建库，带一条旧缩略图和一条无缩略图条目。
+    /// 冻结 V2 库，带一条旧缩略图与一条无缩略图条目。
     func seedV2Store() throws -> (thumbnailID: UUID, plainID: UUID) {
         let schema = Schema(versionedSchema: SixOneSchemaV2.self)
         let configuration = ModelConfiguration(schema: schema, url: storeURL)
@@ -274,7 +272,7 @@ private struct MigrationFixture {
         return (withThumbnail.id, plain.id)
     }
 
-    /// 用冻结的 V3 schema 建库，验证新增别名字段的轻量迁移。
+    /// 冻结 V3 库，验证新增别名字段的轻量迁移。
     func seedV3Store() throws -> UUID {
         let schema = Schema(versionedSchema: SixOneSchemaV3.self)
         let configuration = ModelConfiguration(schema: schema, url: storeURL)
@@ -290,7 +288,7 @@ private struct MigrationFixture {
         return item.id
     }
 
-    /// 用冻结的 V4 schema 建库，验证新增分组归属与分组表的轻量迁移。
+    /// 冻结 V4 库，验证新增分组归属与分组表的轻量迁移。
     func seedV4Store() throws -> UUID {
         let schema = Schema(versionedSchema: SixOneSchemaV4.self)
         let configuration = ModelConfiguration(schema: schema, url: storeURL)
@@ -307,7 +305,7 @@ private struct MigrationFixture {
         return item.id
     }
 
-    /// 用冻结的 V5 schema 建库，验证新增分组排序位置的轻量迁移。
+    /// 冻结 V5 库，验证新增分组排序位置的轻量迁移。
     func seedV5Store() throws -> (itemID: UUID, collectionID: UUID) {
         let schema = Schema(versionedSchema: SixOneSchemaV5.self)
         let configuration = ModelConfiguration(schema: schema, url: storeURL)
@@ -330,7 +328,7 @@ private struct MigrationFixture {
         return (item.id, collection.id)
     }
 
-    /// 用冻结的 V6 schema 建库，验证新增置顶时间的轻量迁移。
+    /// 冻结 V6 库，验证新增置顶时间的轻量迁移。
     func seedV6Store() throws -> UUID {
         let schema = Schema(versionedSchema: SixOneSchemaV6.self)
         let configuration = ModelConfiguration(schema: schema, url: storeURL)
@@ -346,7 +344,7 @@ private struct MigrationFixture {
         return item.id
     }
 
-    /// 用冻结的 V7 schema 建库，验证新增置顶顺序的轻量迁移。
+    /// 冻结 V7 库，验证新增置顶顺序的轻量迁移。
     func seedV7Store() throws -> UUID {
         let schema = Schema(versionedSchema: SixOneSchemaV7.self)
         let configuration = ModelConfiguration(schema: schema, url: storeURL)

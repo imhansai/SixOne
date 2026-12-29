@@ -1,8 +1,6 @@
-//
 //  ClipboardHistoryEventBusTests.swift
 //  SixOneTests
 //  事件总线退订：token 移除后不再收到事件。
-//
 
 import Testing
 @testable import SixOne

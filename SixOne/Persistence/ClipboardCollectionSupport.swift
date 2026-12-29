@@ -1,9 +1,6 @@
-//
 //  ClipboardCollectionSupport.swift
 //  SixOne
-//
 //  用户分组的数据层值：行快照、名称归一化与写入失败类型。
-//
 
 import Foundation
 
@@ -11,7 +8,7 @@ nonisolated struct CollectionRow: Identifiable, Equatable, Sendable {
     let id: UUID
     let name: String
     let createdAt: Date
-    /// 用户排序位置；旧库分组同为 0。
+    /// 排序位置；旧库分组同为 0。
     let sortOrder: Int
 
     init(id: UUID, name: String, createdAt: Date, sortOrder: Int = 0) {
@@ -22,7 +19,7 @@ nonisolated struct CollectionRow: Identifiable, Equatable, Sendable {
     }
 }
 
-/// 行副标题上的分组标记：只在「全部」视图显示，避免分组视图里每行重复同一个名字。
+/// 行副标题的分组标记：仅「全部」视图显示，避免分组视图每行重复。
 nonisolated enum RowCollectionMarker {
     static func name(
         for row: HistoryRow,
@@ -57,13 +54,13 @@ nonisolated enum CollectionNameNormalizer {
     /// 分组名长度上限；弹窗与写入共用。
     static let maxLength = 40
 
-    /// 空白折叠为单个空格、去掉首尾，超长截断；只有不可见字符视为空名。
+    /// 空白折叠、去首尾、超长截断；仅不可见字符视为空名。
     static func normalized(_ raw: String?) -> String? {
         VisibleNameNormalizer.normalized(raw, maxLength: maxLength)
     }
 }
 
-/// 分组名校验结果：弹窗与写入共用规则。
+/// 分组名校验结果；弹窗与写入共用。
 nonisolated enum CollectionNameValidation: Equatable {
     case empty
     case duplicate
@@ -76,12 +73,10 @@ nonisolated enum CollectionNameValidation: Equatable {
 }
 
 nonisolated enum CollectionNameRules {
-    /// 名称比较忽略大小写。
     static func isDuplicate(_ name: String, among names: [String]) -> Bool {
         names.contains { $0.localizedCaseInsensitiveCompare(name) == .orderedSame }
     }
 
-    /// 归一化后非空且不重名才算可用。
     static func validate(
         _ raw: String?,
         among existingNames: [String]

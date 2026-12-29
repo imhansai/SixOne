@@ -1,4 +1,3 @@
-//
 //  ScrollerLayout.swift
 //  SixOne
 //  列表滚动条形态；浮层样式不占布局宽度，行尾需相应让位。

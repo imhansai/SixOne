@@ -1,4 +1,3 @@
-//
 //  KeyNameResolverTests.swift
 //  SixOneTests
 //  键名解析：特殊键固定名，字母/标点随键盘布局，只断言可读。

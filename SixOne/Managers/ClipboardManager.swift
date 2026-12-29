@@ -1,10 +1,6 @@
-//
 //  ClipboardManager.swift
 //  SixOne
-//
-//  剪贴板历史门面：串起轮询捕获、历史读写、粘贴板回写、文件访问与缩略图。
-//  具体职责在 `Clipboard*` 协作者里，这里只保留对外接口与定时维护。
-//
+//  剪贴板历史门面：串起捕获、读写、粘贴板回写、文件访问与缩略图；具体职责在 `Clipboard*` 协作者。
 
 import AppKit
 import os
@@ -264,12 +260,10 @@ final class ClipboardManager {
         pasteboardWriter.copy(item)
     }
 
-    /// 只写纯文本（颜色写十六进制色值），并触达置顶。
     func copyAsPlainText(id: UUID) {
         pasteboardWriter.copyAsPlainText(id: id)
     }
 
-    /// 只把关联的第 index 个文件写回剪贴板；解析不到时返回 false。
     @discardableResult
     func copy(_ item: ClipboardItem, fileAt index: Int) -> Bool {
         pasteboardWriter.copy(item, fileAt: index)
@@ -311,7 +305,6 @@ final class ClipboardManager {
         pasteboardWriter.update(item)
     }
 
-    /// 设置/清除别名；只动元数据，不改变排序。
     @discardableResult
     func setAlias(id: UUID, alias: String?) -> Bool {
         writer.setAlias(id: id, alias: alias)
@@ -322,37 +315,31 @@ final class ClipboardManager {
         writer.fetchLightItem(id: id).map { $0.pinnedAt != nil }
     }
 
-    /// 只改置顶元数据，不触达置顶。
     @discardableResult
     func setPinned(id: UUID, isPinned: Bool) -> Bool {
         writer.setPinned(id: id, isPinned: isPinned)
     }
 
-    /// 与相邻置顶条目交换位置。
     @discardableResult
     func swapPinnedOrder(id: UUID, with neighborID: UUID) -> Bool {
         writer.swapPinnedOrder(id: id, with: neighborID)
     }
 
-    /// 把置顶条目移到锚点邻居前/后。
     @discardableResult
     func movePinned(id: UUID, relativeTo anchorID: UUID, placement: PinnedPlacement) -> Bool {
         writer.movePinned(id: id, relativeTo: anchorID, placement: placement)
     }
 
-    /// 新建用户分组；名称归一化与重名校验在写入层完成。
     @discardableResult
     func createCollection(named name: String) -> Result<UUID, CollectionMutationFailure> {
         writer.createCollection(named: name)
     }
 
-    /// 把条目移到指定分组；nil 表示未分组。
     @discardableResult
     func assignCollection(itemID: UUID, collectionID: UUID?) -> Bool {
         writer.assignCollection(itemID: itemID, collectionID: collectionID)
     }
 
-    /// 重命名分组；只改分组元数据。
     @discardableResult
     func renameCollection(
         id: UUID,
@@ -361,7 +348,6 @@ final class ClipboardManager {
         writer.renameCollection(id: id, named: name)
     }
 
-    /// 删除分组；成员回到未分组，条目本身保留。
     @discardableResult
     func deleteCollection(id: UUID) -> Bool {
         writer.deleteCollection(id: id)
@@ -381,7 +367,6 @@ final class ClipboardManager {
 
     // MARK: - 文件访问
 
-    /// 逐项解析关联文件的有效路径（与 `allFilePaths` 对应，失败为 nil），优先 bookmark。
     func resolvedFileURLs(for item: ClipboardItem) -> [URL?] {
         fileAccess.resolvedFileURLs(for: item)
     }
@@ -390,12 +375,10 @@ final class ClipboardManager {
         fileAccess.resolvedFileURL(for: item)
     }
 
-    /// 逐个解析并 start，调用方按 `needsStop` 释放。
     func scopedFileURLs(for item: ClipboardItem) -> [ScopedFileURL?] {
         fileAccess.scopedFileURLs(for: item)
     }
 
-    /// 单文件（含图片）：解析并 start，过期 bookmark 顺手回写。
     func startScopedFileURL(for item: ClipboardItem) -> ScopedFileURL? {
         fileAccess.startScopedFileURL(for: item)
     }
@@ -412,8 +395,6 @@ final class ClipboardManager {
         fileAccess.startScopedShareURL(for: item, fileAt: index)
     }
 
-    /// 交给其他应用的文件 URL：图片优先源文件，否则把位图落成临时文件。
-    /// allowTemporaryCopy 为 false 时只解析真实存在的文件，菜单据此决定是否可用。
     func fileURL(for item: ClipboardItem, allowTemporaryCopy: Bool = true) -> URL? {
         fileAccess.fileURL(for: item, allowTemporaryCopy: allowTemporaryCopy)
     }
@@ -453,7 +434,6 @@ final class ClipboardManager {
         writer.fetchFullItem(id: id)
     }
 
-    /// 按 id 取轻量条目：本次取数不读大字段。
     func fetchLightItem(id: UUID) -> ClipboardItem? {
         writer.fetchLightItem(id: id)
     }
@@ -467,7 +447,6 @@ final class ClipboardManager {
         writer.hasInlineImage(id: id)
     }
 
-    /// 只做存在性探测，不把正文读进内存。
     func hasText(id: UUID) -> Bool {
         writer.hasText(id: id)
     }
@@ -489,7 +468,6 @@ final class ClipboardManager {
         thumbnails.refresh(for: item)
     }
 
-    /// 缩略图来源：图片用剪贴板位图（源文件可能在他应用沙盒里，读不到），文件按路径取图。
     nonisolated static func thumbnailSource(
         for entry: PasteboardEntryParser.Entry,
         bookmark: Data?

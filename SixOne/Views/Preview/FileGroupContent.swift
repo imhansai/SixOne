@@ -1,9 +1,6 @@
-//
 //  FileGroupContent.swift
 //  SixOne
-//
 //  文件组：列表总览与组内单文件预览；列表用透明度隐藏以保住滚动位置。
-//
 
 import AppKit
 import SwiftUI

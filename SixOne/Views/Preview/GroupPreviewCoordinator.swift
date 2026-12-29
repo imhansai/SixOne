@@ -1,8 +1,6 @@
-//
 //  GroupPreviewCoordinator.swift
 //  SixOne
 //  文件组预览策略：条目映射、可见集、焦点与命令分发。
-//
 
 import AppKit
 

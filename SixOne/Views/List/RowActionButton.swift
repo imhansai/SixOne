@@ -1,9 +1,6 @@
-//
 //  RowActionButton.swift
 //  SixOne
-//
 //  行尾操作按钮外观：固定中性灰圆底，图标随系统外观与选中态取色。
-//
 
 import SwiftUI
 
@@ -35,7 +32,6 @@ struct RowActionButton: View {
         }
         .foregroundStyle(isActiveSelection ? Color.white : Color.primary)
         .frame(width: ClipboardLayout.rowCopyButtonSize, height: ClipboardLayout.rowCopyButtonSize)
-        // 按下只改变圆底。
         .background {
             ZStack {
                 Circle().fill(Self.fill(colorScheme: colorScheme))

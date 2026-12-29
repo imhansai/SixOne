@@ -1,8 +1,6 @@
-//
 //  FakeHotKey.swift
 //  SixOneTests
 //  全局快捷键的假注册口与假事件监视器，不碰真实快捷键。
-//
 
 import Carbon.HIToolbox
 @testable import SixOne

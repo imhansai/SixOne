@@ -1,9 +1,6 @@
-//
 //  ClipboardThumbnailScheduler.swift
 //  SixOne
-//
 //  缩略图调度：后台生成、主线程写回条目并广播；表不随历史增长。
-//
 
 import Foundation
 

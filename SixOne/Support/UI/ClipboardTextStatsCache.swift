@@ -1,4 +1,3 @@
-//
 //  ClipboardTextStatsCache.swift
 //  SixOne
 //  文本条目的字符/词/行统计缓存，供列表与预览标题取用。

@@ -1,4 +1,3 @@
-//
 //  TooltipAnchor.swift
 //  SixOne
 //  SwiftUI 悬停锚点与 `.appTooltip`：用 NSTrackingArea 收事件，停稳后交给 `TooltipPresenter`。

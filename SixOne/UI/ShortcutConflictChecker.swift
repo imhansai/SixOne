@@ -1,9 +1,6 @@
-//
 //  ShortcutConflictChecker.swift
 //  SixOne
-//
 //  录制全局快捷键时预检主菜单与面板命令冲突；含设置模式下被隐藏的项。
-//
 
 import AppKit
 

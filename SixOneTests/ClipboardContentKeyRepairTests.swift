@@ -1,8 +1,6 @@
-//
 //  ClipboardContentKeyRepairTests.swift
 //  SixOneTests
 //  图片去重 key 升级：旧版本条目后台重算，已是最新版本的不动。
-//
 
 import Foundation
 import SwiftData

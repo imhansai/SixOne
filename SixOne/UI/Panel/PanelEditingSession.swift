@@ -1,9 +1,6 @@
-//
 //  PanelEditingSession.swift
 //  SixOne
-//
 //  预览编辑会话：Esc 分层退出、取消编辑确认与查找栏命令。
-//
 
 import AppKit
 

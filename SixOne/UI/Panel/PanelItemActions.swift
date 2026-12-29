@@ -1,9 +1,6 @@
-//
 //  PanelItemActions.swift
 //  SixOne
-//
 //  条目级动作：复制、粘贴、打开、分享、删除、清空与快速粘贴。
-//
 
 import AppKit
 
@@ -319,7 +316,7 @@ final class PanelItemActions {
         ConfirmationAlert.present(
             on: panel,
             title: Localizer.string("Clear History?"),
-            message: Localizer.string("This deletes all unpinned clipboard history. Pinned items are kept. It cannot be undone."),
+            message: Localizer.string("This deletes all unpinned, ungrouped clipboard history. Pinned and grouped items are kept. It cannot be undone."),
             actionTitle: Localizer.string("Clear History"),
             onAction: { [weak self] in
                 guard let self else { return }

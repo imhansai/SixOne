@@ -1,9 +1,6 @@
-//
 //  AboutSettingsView.swift
 //  SixOne
-//
 //  设置 → 关于：版本与源码地址。
-//
 
 import SwiftUI
 

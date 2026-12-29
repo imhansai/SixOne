@@ -1,8 +1,6 @@
-//
 //  HistoryRankTests.swift
 //  SixOneTests
 //  清空搜索后的窗口名次：按更新行数统计、沿用筛选口径，数到上限即停。
-//
 
 import Foundation
 import Testing

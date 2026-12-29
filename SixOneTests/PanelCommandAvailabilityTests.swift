@@ -1,4 +1,3 @@
-//
 //  PanelCommandAvailabilityTests.swift
 //  SixOneTests
 

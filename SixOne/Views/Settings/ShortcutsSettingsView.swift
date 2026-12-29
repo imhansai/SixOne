@@ -1,9 +1,6 @@
-//
 //  ShortcutsSettingsView.swift
 //  SixOne
-//
 //  设置 → 快捷键：录制全局快捷键。
-//
 
 import AppKit
 import SwiftUI

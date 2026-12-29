@@ -1,10 +1,6 @@
-//
 //  ActiveFilterBar.swift
 //  SixOne
-//
-//  顶栏分隔线与历史列表之间的筛选条：把当前生效的条件全部铺出来，
-//  点 chip 移除，清除按钮一键复位。
-//
+//  顶栏分隔线与历史列表之间的筛选条：铺出现行条件，点 chip 移除，清除按钮一键复位。
 
 import SwiftUI
 
@@ -57,7 +53,7 @@ struct ActiveFilterBar: View {
                     .scrollPosition($scrollPosition)
                     .onChange(of: activeFilters.count) { oldCount, newCount in
                         guard newCount > oldCount else { return }
-                        // 新条件可能排在可视区外，滚到末尾让它露出来。
+                        // 新条件可能排在可视区外，滚到末尾露出。
                         DispatchQueue.main.async {
                             scrollPosition.scrollTo(edge: .trailing)
                         }
@@ -147,7 +143,6 @@ struct ActiveFilterBar: View {
         }
     }
 
-    /// 筛选条上 chip 文字的字体与最大宽度。
     private static let chipFontSize: CGFloat = 12.5
     private static let chipTextWidth: CGFloat = 180
 

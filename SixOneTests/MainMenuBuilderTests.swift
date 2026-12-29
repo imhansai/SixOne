@@ -1,8 +1,6 @@
-//
 //  MainMenuBuilderTests.swift
 //  SixOneTests
 //  主菜单只构建一次；面板/设置模式按菜单项可见性切换。
-//
 
 import AppKit
 import Testing

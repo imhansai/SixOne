@@ -1,8 +1,6 @@
-//
 //  HistoryDrag.swift
 //  SixOne
 //  历史列表拖拽：内部类型、负载转换、拖拽项装配与会话收口。
-//
 
 import AppKit
 
@@ -24,7 +22,6 @@ nonisolated enum HistoryDragPasteboard {
     ]
 }
 
-/// 一次拖拽的落定方式。
 enum HistoryDragEndOutcome: Equatable {
     case reordered
     case droppedExternally
@@ -36,13 +33,20 @@ enum HistoryDragEndOutcome: Equatable {
 final class HistoryDragSession: NSObject, NSDraggingSource {
     let itemID: UUID
     private let content: ClipboardPasteContent?
+    /// 落点在来源面板窗口内时不算外部接受（例如拖到同窗口的搜索框）。
+    private let isInsideSourceWindow: (NSPoint) -> Bool
     private(set) var didDropLocally = false
     var onEnd: ((HistoryDragEndOutcome) -> Void)?
     private var hasEnded = false
 
-    init(itemID: UUID, content: ClipboardPasteContent? = nil) {
+    init(
+        itemID: UUID,
+        content: ClipboardPasteContent? = nil,
+        isInsideSourceWindow: @escaping (NSPoint) -> Bool = { _ in false }
+    ) {
         self.itemID = itemID
         self.content = content
+        self.isInsideSourceWindow = isInsideSourceWindow
     }
 
     func markDroppedLocally() {
@@ -61,18 +65,19 @@ final class HistoryDragSession: NSObject, NSDraggingSource {
         endedAt screenPoint: NSPoint,
         operation: NSDragOperation
     ) {
-        finish(operation: operation)
+        finish(operation: operation, endedAt: screenPoint)
     }
 
-    /// 结束只收口一次；应用内落点优先，其次看系统 operation。
-    func finish(operation: NSDragOperation = []) {
+    /// 结束只收口一次；应用内落点优先，其次看释放点在面板外且系统 operation 非空。
+    func finish(operation: NSDragOperation = [], endedAt screenPoint: NSPoint? = nil) {
         guard !hasEnded else { return }
         hasEnded = true
         content?.stopAccess()
+        let droppedInsideOwnWindow = screenPoint.map(isInsideSourceWindow) ?? false
         let outcome: HistoryDragEndOutcome
         if didDropLocally {
             outcome = .reordered
-        } else if !operation.isEmpty {
+        } else if !operation.isEmpty, !droppedInsideOwnWindow {
             outcome = .droppedExternally
         } else {
             outcome = .cancelled
@@ -157,7 +162,6 @@ enum HistoryDragPasteboardBuilder {
     }
 }
 
-/// 拖拽图像与拖拽项装配。
 @MainActor
 enum HistoryDragItemFactory {
     static func rowImage(row: Int, in tableView: NSTableView) -> NSImage? {

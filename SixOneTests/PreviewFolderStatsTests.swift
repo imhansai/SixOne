@@ -1,8 +1,6 @@
-//
 //  PreviewFolderStatsTests.swift
 //  SixOneTests
 //  文件夹预览副标题：访达式的递归大小与项目数。
-//
 
 import Foundation
 import Testing

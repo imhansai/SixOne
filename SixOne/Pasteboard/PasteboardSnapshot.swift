@@ -1,9 +1,6 @@
-//
 //  PasteboardSnapshot.swift
 //  SixOne
-//
 //  可跨线程的剪贴板值快照：NSPasteboardItem 不能离开主线程，贵的解析放到后台。
-//
 
 import AppKit
 import Foundation

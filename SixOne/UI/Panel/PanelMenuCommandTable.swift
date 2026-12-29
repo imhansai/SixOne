@@ -1,8 +1,6 @@
-//
 //  PanelMenuCommandTable.swift
 //  SixOne
 //  面板菜单命令的唯一元数据：selector、标题、菜单键位与可用性命令。
-//
 
 import AppKit
 

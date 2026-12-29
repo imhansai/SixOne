@@ -1,8 +1,6 @@
-//
 //  GroupPreviewFooter.swift
 //  SixOne
 //  文件组总览底部信息条：有别名显示别名，无别名显示时间，均居中；tooltip 分行。
-//
 
 import SwiftUI
 
@@ -25,7 +23,6 @@ struct GroupPreviewFooter: View {
         }
     }
 
-    /// 别名在前，时间信息随后。
     private var visibleLine: String {
         ([aliasSegment] + timeSegments).compactMap { $0 }.joined(separator: " · ")
     }

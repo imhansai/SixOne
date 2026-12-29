@@ -1,9 +1,6 @@
-//
 //  ClipboardCapturePipeline.swift
 //  SixOne
-//
 //  剪贴板轮询与捕获流水线：隐私判定 → 快照 → 后台解析 → 串行入库。
-//
 
 import Foundation
 import os
@@ -17,10 +14,10 @@ final class ClipboardCapturePipeline {
     private let logger = AppLog.logger("ClipboardCapture")
     private var timer: Timer?
     private var lastChangeCount: Int
-    /// 暂停捕获的嵌套层数：面板可见与本地编辑可叠加。
+    /// 嵌套暂停层数：面板可见与本地编辑可叠加。
     private var suspensionDepth = 0
     private var isCaptureSuspended: Bool { suspensionDepth > 0 }
-    /// 由应用切换事件维护的前台应用；轮询归属以它为准。
+    /// 应用切换维护的前台应用，轮询归属以它为准。
     private var activeApplication: SourceApplication?
     /// 在途捕获；串行排队保证入库顺序与复制顺序一致。
     private var captureTask: Task<Void, Never>?
@@ -50,10 +47,10 @@ final class ClipboardCapturePipeline {
         timer?.invalidate()
     }
 
-    /// 剪贴板已变化但还没被轮询认领：复制后马上唤出面板时，事件还在流水线里。
+    /// 剪贴板已变化但尚未被轮询认领（如复制后立刻唤出面板）。
     var hasUnpolledPasteboardChange: Bool { pasteboard.changeCount != lastChangeCount }
 
-    /// 暂停/恢复捕获：可嵌套，暂停期间的复制不入库也不补录。
+    /// 暂停/恢复捕获；暂停期间的复制不入库也不补录。
     func setCaptureSuspended(_ suspended: Bool) {
         if suspended {
             if suspensionDepth == 0 {
@@ -75,7 +72,7 @@ final class ClipboardCapturePipeline {
         pollPasteboard(attributingTo: activeApplication)
     }
 
-    /// 用指定来源认领变化；应用切换与面板唤出时归属明确。
+    /// 按指定来源认领变化；应用切换与面板唤出时来源明确。
     func pollPasteboard(attributingTo source: SourceApplication?) {
         let changeCount = pasteboard.changeCount
         guard changeCount != lastChangeCount else { return }
@@ -127,12 +124,12 @@ final class ClipboardCapturePipeline {
         await captureTask?.value
     }
 
-    /// 内部写回后同步计数，免得轮询把内部拷贝当成新复制。
+    /// 内部写回后同步计数，避免轮询误判为新复制。
     func syncLastChangeCount() {
         lastChangeCount = pasteboard.changeCount
     }
 
-    /// 切应用时先用离开的应用认领待处理变化，再记下新前台应用。
+    /// 切应用时先用离开的应用认领待处理变化，再更新前台应用。
     func noteActiveApplication(_ application: SourceApplication?) {
         pollPasteboard(attributingTo: activeApplication)
         activeApplication = application

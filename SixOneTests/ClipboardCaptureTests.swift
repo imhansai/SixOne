@@ -1,4 +1,3 @@
-//
 //  ClipboardCaptureTests.swift
 //  SixOneTests
 
@@ -276,7 +275,7 @@ struct ClipboardCaptureTests {
     @Test("源文件读不到时，缩略图真的画的是位图内容")
     func unreadableSourceStillYieldsBitmapThumbnail() async throws {
         let harness = try ClipboardHarness()
-        // 微信形态：源文件读不到，另给红位图；缩略图应画红色内容而非白色文件图标。
+        // 微信形态：源文件读不到但有红位图，缩略图应画红内容而非白色文件图标。
         let item = NSPasteboardItem()
         item.setString("file:///Users/example/Library/Containers/com.tencent.xinWeChat/Data/temp/copied.jpg", forType: .fileURL)
         item.setData(Self.solidRedPNG, forType: .png)
@@ -489,7 +488,7 @@ struct ClipboardCaptureTests {
         await harness.drainThumbnails()
         #expect(harness.itemsNewestFirst().first?.kind == .image)
 
-        // 同时带 .URL 与位图时按链接收：Safari/Chrome 拷贝图像不写 .URL，不会误伤。
+        // .URL 与位图并存时按链接收：Safari/Chrome 拷贝图像不写 .URL，不会误伤。
         let both = NSPasteboardItem()
         both.setString("https://example.com/pic.png", forType: .URL)
         both.setString("https://example.com/pic.png", forType: .string)
@@ -673,7 +672,7 @@ struct ClipboardCaptureTests {
         harness.activate(appA)
 
         harness.pasteboard.simulateCopy(text: "from A")
-        // 还没轮询就切到了 B：轮询瞬间读前台会读成 B。
+        // 未轮询就切到 B：轮询时读前台会误归给 B。
         harness.activate(appB)
         await harness.manager.waitForPendingCapture()
 
@@ -733,7 +732,7 @@ struct ClipboardCaptureTests {
 
     // MARK: - 夹具
 
-    /// 真实可解码的 1×1 PNG：`isBitmap` 校验容器头，随手造的字节过不了。
+    /// 真实可解码的 1×1 PNG：`isBitmap` 校验容器头，随手造字节过不了。
     private static let pngBytes = Data(
         base64Encoded: """
         iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==

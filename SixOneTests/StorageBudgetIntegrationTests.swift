@@ -1,8 +1,6 @@
-//
 //  StorageBudgetIntegrationTests.swift
 //  SixOneTests
 //  真实落盘库的外部存储预算：统计、裁剪与磁盘回收。
-//
 
 import Foundation
 import SwiftData

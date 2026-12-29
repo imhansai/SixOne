@@ -1,11 +1,9 @@
-//
 //  PanelChrome.swift
 //  SixOne
 //  面板顶栏的通用外壳与细分隔线，列表页与预览页共用。
 
 import SwiftUI
 
-/// 面板内的横向细分隔线：统一颜色与水平内缩。
 struct PanelHairlineDivider: View {
     var body: some View {
         Divider()
@@ -14,7 +12,6 @@ struct PanelHairlineDivider: View {
     }
 }
 
-/// 面板底部提示条：发丝线 + 11pt 次要文字，列表与预览共用同一高度。
 struct PanelFooterHint<Content: View>: View {
     let content: Content
 

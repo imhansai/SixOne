@@ -1,4 +1,3 @@
-//
 //  PanelCommandAvailability.swift
 //  SixOne
 //  菜单命令的可用态；菜单与键盘 fallback 共用同一份判定。

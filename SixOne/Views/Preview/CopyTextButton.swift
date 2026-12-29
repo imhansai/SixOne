@@ -1,9 +1,6 @@
-//
 //  CopyTextButton.swift
 //  SixOne
-//
 //  行内拷贝按钮，点击后图标短暂变为对勾。
-//
 
 import SwiftUI
 

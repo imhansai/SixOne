@@ -1,9 +1,6 @@
-//
 //  TemporaryFiles.swift
 //  SixOneTests
-//
 //  临时目录里的真实文件；清理由调用方负责。
-//
 
 import Foundation
 
@@ -31,7 +28,7 @@ enum TemporaryFiles {
         return url
     }
 
-    /// 一个目录里的 N 个真实文件，返回目录与各文件路径（顺序与文件编号一致）。
+    /// 目录内 N 个真实文件，返回目录与路径（顺序同文件编号）。
     static func makeFiles(count: Int, prefix: String) throws -> (directory: URL, paths: [String]) {
         let directory = try makeDirectory(prefix: prefix)
         let paths = try (0..<count).map { index -> String in

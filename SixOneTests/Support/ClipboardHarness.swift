@@ -1,7 +1,5 @@
-//
 //  ClipboardHarness.swift
 //  SixOneTests
-//
 
 import Foundation
 import SwiftData
@@ -76,7 +74,7 @@ struct ClipboardHarness {
         )
     }
 
-    /// 模拟一次应用激活：测试里没有真实 NSWorkspace 通知，直接驱动流水线。
+    /// 模拟应用激活：没有真实 NSWorkspace 通知，直接驱动流水线。
     func activate(_ source: SourceApplication?) {
         frontmost.source = source
         manager.noteApplicationActivation(source)

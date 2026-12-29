@@ -1,7 +1,6 @@
-//
 //  PasteboardWriteBackTests.swift
 //  SixOneTests
-//  写回剪贴板：整条拷贝与编辑保存须原样回写，用内存剪贴板避免污染真实剪贴板。
+//  写回剪贴板：整条拷贝与编辑保存须原样回写；用内存剪贴板免污染真实剪贴板。
 
 import AppKit
 import Foundation
@@ -238,7 +237,7 @@ struct PasteboardWriteBackTests {
         harness.manager.copyPlainText("http://8.135.111.51:3000")
 
         #expect(harness.pasteboard.lastWrite == .text("http://8.135.111.51:3000", rtf: nil))
-        // 自己写回不应被轮询当成外部复制，也不置顶。
+        // 自己写回不该被当成外部复制或置顶。
         await harness.pollAndWait()
         let items = harness.itemsNewestFirst()
         #expect(items.count == 1)

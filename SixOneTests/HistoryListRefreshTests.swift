@@ -1,4 +1,3 @@
-//
 //  HistoryListRefreshTests.swift
 //  SixOneTests
 
@@ -7,7 +6,7 @@ import SwiftData
 import Testing
 @testable import SixOne
 
-/// 刷新策略：顶部立刻重载，深处保留窗口、回顶再补；每个 Harness 自带总线，可并行。
+/// 刷新策略：顶部立刻重载，深处保留窗口、回顶再补；Harness 自带总线，可并行。
 @Suite("历史列表刷新策略")
 @MainActor
 struct HistoryListRefreshTests {
@@ -129,6 +128,90 @@ struct HistoryListRefreshTests {
         #expect(harness.store.takeNewContentWhileHidden())
     }
 
+    @Test("收起期间新内容到达：复位钩子接管后按无条件整窗加载，不按旧搜索词重查")
+    func hiddenNewContentResetHookTakesOver() async {
+        let old = HistoryRow.stub(title: "旧")
+        let fresh = HistoryRow.stub(title: "新")
+        let repository = FakeHistoryRepository(rowsByQuery: ["词": [old]])
+        await repository.setRows([fresh, old], for: "")
+        let events = ClipboardHistoryEventBus()
+        let store = HistoryListStore(repository: repository, events: events)
+        let searchState = SearchState()
+        let session = PanelSearchSession(
+            store: store,
+            searchState: searchState,
+            navigationState: NavigationState()
+        )
+        var calls = 0
+        store.onNewContentWhileHidden = {
+            calls += 1
+            return session.resetToHistoryList()
+        }
+        searchState.text = "词"
+        session.syncToStore()
+        await store.waitForPendingLoad()
+        store.setListVisible(false)
+
+        events.post(.inserted(id: fresh.id))
+        await store.waitForPendingEvents()
+        await store.waitForPendingLoad()
+
+        #expect(calls == 1)
+        #expect(searchState.text == "")
+        #expect(store.query == "")
+        #expect(store.rows.map(\.id) == [fresh.id, old.id])
+        #expect(store.hasNewContentWhileHidden)
+        let queries = await repository.requestedQueries
+        #expect(queries == ["词", ""], "接管后不该再按旧词重查一次")
+    }
+
+    @Test("复位钩子拒绝接管时保留原有搜索刷新")
+    func hiddenNewContentResetHookDeclined() async {
+        let row = HistoryRow.stub(title: "命中")
+        let repository = FakeHistoryRepository(rowsByQuery: ["词": [row]])
+        let events = ClipboardHistoryEventBus()
+        let store = HistoryListStore(repository: repository, events: events)
+        store.setSearchQuery("词")
+        await store.waitForPendingLoad()
+        store.setListVisible(false)
+        var calls = 0
+        store.onNewContentWhileHidden = {
+            calls += 1
+            return false
+        }
+
+        events.post(.inserted(id: UUID()))
+        await store.waitForPendingEvents()
+        await store.waitForPendingLoad()
+
+        #expect(calls == 1)
+        #expect(store.query == "词")
+        #expect(store.hasNewContentWhileHidden)
+        let queries = await repository.requestedQueries
+        #expect(queries == ["词", "词"])
+    }
+
+    @Test("面板可见时新内容不触发收起期复位钩子")
+    func visibleNewContentSkipsResetHook() async {
+        let first = HistoryRow.stub(title: "A")
+        let fresh = HistoryRow.stub(title: "B")
+        let repository = FakeHistoryRepository(rowsByQuery: ["": [first, fresh]])
+        let events = ClipboardHistoryEventBus()
+        let store = HistoryListStore(repository: repository, events: events)
+        await store.loadLatestAndWait()
+        var calls = 0
+        store.onNewContentWhileHidden = {
+            calls += 1
+            return true
+        }
+
+        events.post(.inserted(id: fresh.id))
+        await store.waitForPendingEvents()
+
+        #expect(calls == 0)
+        #expect(store.rows.map(\.id) == [fresh.id, first.id])
+    }
+
     @Test("窗口外的旧条目被触达后重载并置顶")
     func refreshesWhenTouchedItemOutsideWindow() async throws {
         let harness = try Harness(itemCount: 1005)
@@ -200,7 +283,7 @@ struct HistoryListRefreshTests {
         #expect(!store.didFailToLoad)
         #expect(store.rows.count == 1)
 
-        // 读库失败保留旧行，但须标出失败，否则界面误报空历史。
+        // 须标出失败，否则界面会误报空历史。
         await repository.startFailing()
         await store.loadLatestAndWait()
 
@@ -596,7 +679,7 @@ struct HistoryListRefreshTests {
         ])
     }
 
-    /// 等事件链路走完：先等串行事件链，再等它挂起的加载；固定轮询或 sleep 都等不准。
+    /// 等事件链及其挂起的加载落定；固定轮询或 sleep 都等不准。
     private func settle(_ store: HistoryListStore) async {
         await store.waitForPendingEvents()
         await store.waitForPendingLoad()

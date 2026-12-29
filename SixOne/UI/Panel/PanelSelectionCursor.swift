@@ -1,4 +1,3 @@
-//
 //  PanelSelectionCursor.swift
 //  SixOne
 //  列表选中游标与「预览跟着选中走」；选中状态只有 NavigationState.selectedItemID 一份。
@@ -54,8 +53,7 @@ final class PanelSelectionCursor {
         then?()
     }
 
-    /// 选中指定下标的条目并滚进视野。
-    /// 同一条目重复选中时普通步进不再滚动（避免闪滚动条）；端点跳转仍要记一次，好播提示音。
+    /// 选中指定下标并滚进视野；重复选中时普通步进不滚动（避免闪滚动条），端点跳转仍记录以播提示音。
     func move(to index: Int, isEndpointJump: Bool = false) {
         let rows = store.rows
         guard index >= 0, index < rows.count else { return }

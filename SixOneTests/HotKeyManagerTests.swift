@@ -1,7 +1,6 @@
-//
 //  HotKeyManagerTests.swift
 //  SixOneTests
-//  快捷键状态机：成功 / 被占用与重试 / 改键失败回滚；用假注册口，不碰真实快捷键。
+//  快捷键状态机：成功 / 被占用重试 / 改键回滚；用假注册口，不碰真实快捷键。
 
 import AppKit
 import Carbon.HIToolbox
@@ -302,7 +301,6 @@ struct HotKeyManagerTests {
         #expect(!manager.isRegistered)
         #expect(retries.count == 1)
 
-        // 占用解除后，下一次重试应当接上。
         registrar.isOccupied = { _, _ in false }
         retries[0]()
 
@@ -379,7 +377,7 @@ struct HotKeyManagerTests {
         registrar.isOccupied = { _, _ in true }
         var retries: [@MainActor () -> Void] = []
         var manager: HotKeyManager? = makeManager(registrar: registrar) { retries.append($0) }
-        weak var weakManager: HotKeyManager? = manager
+        weak let weakManager: HotKeyManager? = manager
         manager?.reapply()
         #expect(retries.count == 1)
 

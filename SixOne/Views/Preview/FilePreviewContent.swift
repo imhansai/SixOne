@@ -1,9 +1,6 @@
-//
 //  FilePreviewContent.swift
 //  SixOne
-//
-//  单个文件的内容渲染：按 FilePreviewKind 选择渲染器；预取结果与 URL 绑定，切换时自动重置。
-//
+//  按 FilePreviewKind 选择渲染器；预取结果与 URL 绑定，切换时自动重置。
 
 import SwiftUI
 

@@ -1,9 +1,6 @@
-//
 //  ClipboardImageLoader.swift
 //  SixOne
-//
 //  预览用图片数据读取：后台 context 按 id 取，避免主线程加载大字段。
-//
 
 import Foundation
 import SwiftData

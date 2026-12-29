@@ -1,4 +1,3 @@
-//
 //  ItemCommandTests.swift
 //  SixOneTests
 //  条目动作词汇表：菜单顺序、备用项归属、标题非空。

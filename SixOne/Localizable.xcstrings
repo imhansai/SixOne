@@ -205,22 +205,12 @@
         }
       }
     },
-    "Accessibility Permission" : {
+    "Accessibility" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "辅助功能权限"
-          }
-        }
-      }
-    },
-    "Accessibility permission required to paste into other apps. Grant it when prompted or in System Settings, then try Return or double-click again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "粘贴到其他应用需要辅助功能权限。在系统提示或“系统设置 → 隐私与安全性 → 辅助功能”中开启后，再按回车或双击即可粘贴。"
+            "value" : "辅助功能"
           }
         }
       }
@@ -485,6 +475,16 @@
         }
       }
     },
+    "Click “Open Settings”, add SixOne with +, then choose “Override System Protections”. “Choose Apps” is not enough to simulate ⌘V." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点“前往设置”，点“+”添加 SixOne，再选择“覆盖系统保护”。仅“选取App”不足以模拟按下 ⌘V。"
+          }
+        }
+      }
+    },
     "Clipboard History" : {
       "localizations" : {
         "zh-Hans" : {
@@ -705,12 +705,12 @@
         }
       }
     },
-    "Could not send ⌘V to the previous app. Nothing was changed — check the Accessibility permission and try again." : {
+    "Could not send ⌘V to the previous app. Nothing was changed — check the “%@” permission and try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法向原应用发送 ⌘V。本次未做任何改动，请检查辅助功能授权后重试。"
+            "value" : "无法向原应用发送 ⌘V。本次未做任何改动，请检查“%@”权限后重试。"
           }
         }
       }
@@ -795,6 +795,16 @@
         }
       }
     },
+    "Device Control and Data Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备控制与数据访问"
+          }
+        }
+      }
+    },
     "Discard Changes" : {
       "localizations" : {
         "zh-Hans" : {
@@ -861,6 +871,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑文本"
+          }
+        }
+      }
+    },
+    "Enable Full Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启完全访问"
           }
         }
       }
@@ -1008,16 +1028,6 @@
         }
       }
     },
-    "Grant Permission" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "去授权"
-          }
-        }
-      }
-    },
     "Group" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1064,17 +1074,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分组"
-          }
-        }
-      }
-    },
-    "Help" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "帮助"
           }
         }
       }
@@ -1139,12 +1138,12 @@
         }
       }
     },
-    "Includes the history database and attachments; clearing history may not free disk space immediately. Images and rich text are trimmed oldest-first when they exceed the storage limit; the most recent item and pinned items are always kept." : {
+    "Includes the history database and attachments; clearing history may not free disk space immediately. Images and rich text are trimmed oldest-first when they exceed the storage limit; the newest unpinned, ungrouped item is always kept, along with pinned and grouped items." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "包含历史库与附件；清空历史后，磁盘空间可能不会立即释放。图片和富文本超出存储上限时从最旧开始清理，最新一条与置顶条目始终保留。"
+            "value" : "包含历史库与附件；清空历史后，磁盘空间可能不会立即释放。图片和富文本超出存储上限时从最旧开始清理，最新一条未置顶且未分组的条目以及置顶、已分组条目始终保留。"
           }
         }
       }
@@ -1469,6 +1468,16 @@
         }
       }
     },
+    "Open History List on New Copy" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有新复制时回到历史列表"
+          }
+        }
+      }
+    },
     "Open in %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1575,6 +1584,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "粘贴到其他应用"
+          }
+        }
+      }
+    },
+    "Paste needs full access under “%@”. Turn on “Control Your Entire Mac and All Apps” for SixOne, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴需要“%@”中的完全访问。请为 SixOne 开启“控制整台 Mac 和所有 App”，然后重试。"
+          }
+        }
+      }
+    },
+    "Paste needs full access under “%@”. Add SixOne with +, choose “Override System Protections”, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴需要“%@”中的完全访问。请点“+”添加 SixOne 并选择“覆盖系统保护”，然后重试。"
+          }
+        }
+      }
+    },
+    "Paste into other apps needs “%@” permission. Allow SixOne in System Settings, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴到其他应用需要“%@”权限。请在系统设置中允许 SixOne 后重试。"
           }
         }
       }
@@ -2022,6 +2061,16 @@
         }
       }
     },
+    "SixOne only has limited access. In System Settings, turn on “Control Your Entire Mac and All Apps” for SixOne, or re-add it with “Override System Protections”." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SixOne 当前只有受限权限。请在系统设置中为 SixOne 开启“控制整台 Mac 和所有 App”，或移除后重新以“覆盖系统保护”添加。"
+          }
+        }
+      }
+    },
     "Source" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2058,6 +2107,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存储上限"
+          }
+        }
+      }
+    },
+    "System & App Protection Override" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统与App保护覆盖"
           }
         }
       }
@@ -2112,12 +2171,12 @@
         }
       }
     },
-    "This deletes all unpinned clipboard history. Pinned items are kept. It cannot be undone." : {
+    "This deletes all unpinned, ungrouped clipboard history. Pinned and grouped items are kept. It cannot be undone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此操作会删除全部未置顶的剪贴板历史，已置顶条目会保留，且无法撤销。"
+            "value" : "此操作会删除全部未置顶且未分组的剪贴板历史，已置顶与已分组条目会保留，且无法撤销。"
           }
         }
       }
@@ -2218,6 +2277,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "版本 %@"
+          }
+        }
+      }
+    },
+    "When a new item is copied while the panel is hidden, reopening the panel returns to the history list and clears the previous preview, search, and filters." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板收起期间复制了新内容时，重新打开会回到历史列表，并清除之前的预览、搜索与筛选。"
           }
         }
       }

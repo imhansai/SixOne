@@ -1,12 +1,10 @@
-//
 //  FileGroupEntry.swift
 //  SixOne
 //  文件组条目的动作、行数据与滚动几何。
-//
 
 import AppKit
 
-/// 文件组某一项的右键动作；分享单独走 onShare，因为需要行视图当锚点。
+/// 文件组项右键动作；分享走 onShare，因需行视图当锚点。
 enum GroupFileCommand: Equatable {
     case open
     case reveal
@@ -14,7 +12,7 @@ enum GroupFileCommand: Equatable {
     case copy
 }
 
-/// 组内一行：路径 + bookmark 解析出的 URL（nil 表示失联）；下标与 allFilePaths 对齐。
+/// 组内一行：路径 + bookmark 解析的 URL（nil 失联）；下标与 allFilePaths 对齐。
 struct GroupFileEntry: Identifiable, Equatable, Hashable {
     let index: Int
     /// 捕获时的路径，可能已不存在。
@@ -32,12 +30,11 @@ struct GroupFileEntry: Identifiable, Equatable, Hashable {
         self.rowID = Self.makeRowID(index: index)
     }
 
-    /// 显示名：优先解析后的当前路径，避免重命名后与缩略图不符。
+    /// 显示名优先用解析后的当前路径，避免重命名后与缩略图不符。
     var name: String {
         URL(fileURLWithPath: url?.path ?? path).lastPathComponent
     }
 
-    /// 下标唯一且稳定，无需对路径做摘要。
     private static func makeRowID(index: Int) -> UUID {
         let value = UInt64(bitPattern: Int64(index))
         return UUID(uuid: (
@@ -54,7 +51,7 @@ struct GroupFileEntry: Identifiable, Equatable, Hashable {
     }
 }
 
-/// 组内列表滚动几何：把行连同上下留白滚进视口，两端由文档边界钳住。
+/// 组内列表滚动几何：把行连同上下留白滚进视口，两端钳在文档边界。
 enum FileGroupListScrollGeometry {
     static func targetOriginY(
         rowRect: CGRect,

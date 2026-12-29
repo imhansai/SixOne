@@ -1,9 +1,6 @@
-//
 //  OffscreenHost.swift
 //  SixOneTests
-//
 //  离屏托管与视图树探针：在屏幕外窗口跑真实装配，再从视图树取部件。
-//
 
 import AppKit
 import SwiftUI

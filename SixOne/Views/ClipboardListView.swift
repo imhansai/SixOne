@@ -1,12 +1,10 @@
-//
 //  ClipboardListView.swift
 //  SixOne
 
 import Foundation
 import SwiftUI
 
-/// Tahoe 风格剪贴板面板：搜索框 + 最近一窗历史列表（虚拟化 NSTableView）。
-/// 行只存轻量快照，大字段按 id 惰性补齐；搜索走 DB 谓词，结果封顶 windowLimit 条。
+/// Tahoe 风格剪贴板面板：搜索框 + 最近一窗历史列表（虚拟化 NSTableView）；行存轻量快照、大字段惰性补齐，搜索走 DB 谓词并封顶 windowLimit。
 struct ClipboardListView: View {
     let context: PanelContext
 
@@ -54,12 +52,12 @@ struct ClipboardListView: View {
                 PreviewDetailView(
                     item: item,
                     context: context,
-                    // 编辑落盘后条目已置顶，关闭预览时滚回顶部展示。
+                    // 编辑落盘后关闭预览滚回顶部，展示已置顶条目。
                     onItemEdited: { coordinator.markPreviewEdited() },
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
-                // 按 id 重建，避免切换条目时 @State 残留上一项。
+                // 按 id 重建，避免切换条目时 @State 残留。
                 .id(item.id)
             }
         }
@@ -96,7 +94,7 @@ struct ClipboardListView: View {
             context.filterSources.reload()
         }
         .onChange(of: panelState.isVisible) { _, visible in
-            // 唤出时预热来源候选，打开弹层不再临时长高。
+            // 唤出时预热来源候选，弹层打开不再临时长高。
             if visible { context.filterSources.reload() }
         }
         .onDisappear {
@@ -116,7 +114,7 @@ struct ClipboardListView: View {
             if newID != nil { filterState.dismiss() }
         }
         .onChange(of: store.didFailToLoad) { _, failed in
-            // 有旧行时空态不显示，加载失败另发顶部提示。
+            // 有旧行时不显示空态；加载失败另发顶部提示。
             guard failed, !store.rows.isEmpty else { return }
             noticeState.message = Localizer.string("Could not load clipboard history.")
         }
@@ -134,12 +132,12 @@ struct ClipboardListView: View {
     private var content: some View {
         if store.rows.isEmpty {
             if store.didFailToLoad {
-                // 读库失败要说「读取失败」，不能说成空历史。
+                // 读库失败报「读取失败」，不能说成空历史。
                 emptyState(icon: "exclamationmark.triangle", text: "Could not load clipboard history.")
             } else if store.isSearching {
                 emptyState(icon: "magnifyingglass", text: "No matches found")
             } else if store.isLoading, store.dataRevision == 0 {
-                // 首次加载未落定：留白，避免闪出空历史文案。
+                // 首次加载未落定：留白，避免闪出空历史。
                 Color.clear
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if store.isFiltering {
@@ -183,7 +181,7 @@ struct ClipboardListView: View {
             menuProvider: { row, anchor in rowMenuBuilder.makeMenu(for: row, anchor: anchor) },
             onVisibleRowRangeChanged: { coordinator.noteVisibleRowRange($0) },
             onScrollerLayoutChanged: { usesOverlayScrollers in
-                // 行尾内缩跟随实际滚动条形态；写入可观察状态以触发行重建。
+                // 行尾内缩跟随实际滚动条形态；写入可观察状态触发行重建。
                 context.scrollerLayout.usesOverlayScrollers = usesOverlayScrollers
             },
             pinnedRowCount: store.pinnedRowCount,

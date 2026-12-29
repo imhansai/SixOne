@@ -1,13 +1,9 @@
-//
-//
 //  SelectionMirror.swift
 //  SixOne
 //  模型选中到表格的单向镜像。
-//
 
 import AppKit
 
-/// 单向同步，表格不回写。
 @MainActor
 struct SelectionMirror<ID: Hashable> {
     private var mirroredID: ID?

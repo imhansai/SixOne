@@ -1,19 +1,17 @@
-//
 //  FakePasteboard.swift
 //  SixOneTests
-//
 
 import AppKit
 @testable import SixOne
 
-/// 内存剪贴板：写入推进 changeCount，内容可读回，内部走与生产相同的快照装配路径。
+/// 内存剪贴板：写入推进 changeCount，可读回，走与生产相同的快照装配路径。
 @MainActor
 final class FakePasteboard: PasteboardAccessing {
     private(set) var changeCount = 0
     private(set) var items: [NSPasteboardItem] = []
     /// 最近一次写回的内容。
     private(set) var lastWrite: PasteboardPayload?
-    /// 模拟读取期间剪贴板又被改写：接下来的这么多次读取返回 unstable。
+    /// 模拟读取期间被改写：接下来这么多次读取返回 unstable。
     var unstableReadsRemaining = 0
 
     func readRecordableSnapshot(recordsUniversalClipboard: Bool) -> PasteboardReadResult {

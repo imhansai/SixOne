@@ -1,7 +1,5 @@
-//
 //  InMemorySettingsStorage.swift
 //  SixOneTests
-//
 
 @testable import SixOne
 

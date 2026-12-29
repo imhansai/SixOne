@@ -1,8 +1,6 @@
-//
 //  CollectionEditorTests.swift
 //  SixOneTests
 //  分组编辑器装配：空名/重名禁用提交并内联提示，字数指示与合法名提交。
-//
 
 import AppKit
 import Testing
@@ -63,7 +61,6 @@ struct CollectionEditorTests {
             "重名时应显示内联提示"
         )
 
-        // 无效名按 Return：拦下并保持弹窗。
         sheet.makeFirstResponder(field)
         #expect(await Wait.until { field.currentEditor() != nil })
         let editor = try #require(field.currentEditor() as? NSTextView)

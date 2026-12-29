@@ -1,4 +1,3 @@
-//
 //  PanelTiming.swift
 //  SixOne
 //  面板短暂反馈的时长与动画，集中定义避免漂移。

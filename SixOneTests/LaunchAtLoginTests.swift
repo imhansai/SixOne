@@ -1,4 +1,3 @@
-//
 //  LaunchAtLoginTests.swift
 //  SixOneTests
 //  登录项状态机：register() 只是请求，可能停在待批准，界面不得谎报已生效。

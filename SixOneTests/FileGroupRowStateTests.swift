@@ -1,4 +1,3 @@
-//
 //  FileGroupRowStateTests.swift
 //  SixOneTests
 

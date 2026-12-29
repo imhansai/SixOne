@@ -1,4 +1,3 @@
-//
 //  PanelKeyTypes.swift
 //  SixOne
 //  面板键盘的值类型：按键、动作、现场与键码。
@@ -112,7 +111,6 @@ enum PanelKeyAction: Equatable {
 
 /// 解释一次按键所需的现场状态；字段全有默认值，测试只写关心的那几个。
 struct PanelKeyContext {
-    /// 当前导航层级。
     var mode: PanelMode = .historyList
     /// 当前聚焦的组内文件下标（单文件态是正在看的，列表态是选中的）。
     var focusedGroupFileIndex: Int?
@@ -155,7 +153,6 @@ struct PanelKeyContext {
 
 // MARK: - 键码
 
-/// 面板用到的键码集中一处。
 enum PanelKeyCode {
     static let tab = UInt16(kVK_Tab)
     static let escape = UInt16(kVK_Escape)

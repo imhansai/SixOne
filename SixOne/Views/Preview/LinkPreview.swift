@@ -1,9 +1,6 @@
-//
 //  LinkPreview.swift
 //  SixOne
-//
 //  链接条目预览：完整 URL 正文（可选中、查找、就地编辑）。
-//
 
 import AppKit
 import SwiftUI
@@ -42,7 +39,7 @@ struct LinkPreview: View {
         }
     }
 
-    /// 从链接取协议 + 主机 + 端口；用 URLComponents 保留中文域名与 IPv6 原文，并丢弃凭据。
+    /// 取协议 + 主机 + 端口；用 URLComponents 保留中文域名与 IPv6，丢弃凭据。
     nonisolated static func origin(of urlString: String?) -> String? {
         guard let urlString, let components = URLComponents(string: urlString),
               let scheme = components.scheme, !scheme.isEmpty,

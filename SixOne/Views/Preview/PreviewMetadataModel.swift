@@ -1,8 +1,6 @@
-//
 //  PreviewMetadataModel.swift
 //  SixOne
 //  预览的异步元数据：图片解码、文件/组 stat 与文本统计。
-//
 
 import Foundation
 import Observation
@@ -18,7 +16,7 @@ nonisolated struct PreviewFileMeta: Sendable {
     let isDirectory: Bool
 }
 
-/// 文件夹内容的递归统计，对应访达空格预览的「大小 · 项目数」。
+/// 文件夹递归统计，对应访达空格预览的「大小 · 项目数」。
 nonisolated struct FolderStats: Sendable, Equatable {
     let totalSize: Int64
     let itemCount: Int
@@ -37,7 +35,7 @@ nonisolated struct PreviewGroupMeta: Sendable {
     }
 }
 
-/// 预览详情的数据补齐：大字段与文件 stat 都不在列表快照里，这里按需读取。
+/// 按需补齐列表快照里没有的大字段与文件 stat。
 @Observable
 @MainActor
 final class PreviewMetadataModel {

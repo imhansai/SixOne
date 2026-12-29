@@ -1,8 +1,6 @@
-//
 //  CollectionEditor.swift
 //  SixOne
 //  新建 / 重命名用户分组：NSAlert + 单行文本框 + 内联校验。
-//
 
 import AppKit
 
@@ -175,7 +173,6 @@ enum CollectionEditor {
             )
         }
 
-        /// 同步按钮、提示与字数。
         func refreshValidation() {
             updateCounter()
             let validation = validation

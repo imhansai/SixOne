@@ -1,9 +1,6 @@
-//
 //  HistoryFilterPresentation.swift
 //  SixOne
-//
 //  筛选条件的共用展示：弹层与筛选条使用同一套标题与图标。
-//
 
 import AppKit
 import SwiftUI

@@ -1,4 +1,3 @@
-//
 //  ClipboardLayout.swift
 //  SixOne
 //  面板布局共享常量，避免魔法数字漂移。
@@ -13,8 +12,7 @@ enum ClipboardLayout {
     static var panelSize: NSSize { NSSize(width: panelWidth, height: panelHeight) }
 
     static let rowHeight: CGFloat = 58
-    /// 列表上下留白：并进首末行高度，并随滚动进入视野。
-    /// 不用 `contentInsets`：它会把可滚动范围撑到内容之外。
+    /// 列表上下留白：并进首末行高度并随滚动进入视野；不用 `contentInsets`，以免撑大可滚动范围。
     static let verticalPadding: CGFloat = 8
     /// 顶栏高度，含拖拽区；列表与预览共用。
     static let headerHeight: CGFloat = 54
@@ -32,10 +30,8 @@ enum ClipboardLayout {
     static let pathBarHeight: CGFloat = 20
     static let pathBarSpacing: CGFloat = 6
 
-    /// 预览内容区尺寸（不含四周留白）。
     static var previewContentWidth: CGFloat { panelWidth - previewInset * 2 }
     static var previewContentHeight: CGFloat { panelHeight - headerHeight - previewInset * 2 }
-    /// 扣除路径行后的内容区高度。
     static var previewFileContentHeight: CGFloat {
         previewContentHeight - pathBarHeight - pathBarSpacing
     }

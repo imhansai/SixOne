@@ -1,9 +1,6 @@
-//
 //  SettingsNavigation.swift
 //  SixOne
-//
 //  设置面板的导航栈：侧栏点选与前进/后退共用历史，走过的面板截断而不追加。
-//
 
 import SwiftUI
 
@@ -55,7 +52,6 @@ final class SettingsNavigation {
         sidebarFocusRequest += 1
     }
 
-    /// 切到面板；已走过则截断，不追加。
     func go(to section: SettingsSection) {
         guard section != current else { return }
         forwardStack.removeAll()
@@ -76,7 +72,6 @@ final class SettingsNavigation {
         path.append(next)
     }
 
-    /// 清空前进/后退栈并回到通用项。
     func reset() {
         forwardStack.removeAll()
         path = [.general]

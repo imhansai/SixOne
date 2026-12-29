@@ -1,4 +1,3 @@
-//
 //  RowTitleText.swift
 //  SixOne
 //  行标题：仅在文本真的被截断时显示完整标题 tooltip。

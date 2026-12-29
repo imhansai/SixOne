@@ -1,4 +1,3 @@
-//
 //  ShortcutRecorder.swift
 //  SixOne
 //  快捷键录制控件：录制态只改显示；无修饰键只提示，失败留在录制态。

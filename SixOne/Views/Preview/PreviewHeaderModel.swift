@@ -1,13 +1,9 @@
-//
 //  PreviewHeaderModel.swift
 //  SixOne
-//
-//  预览顶栏的标题与复制入口：纯值输入，不依赖视图状态。
-//
+//  顶栏标题与复制入口：纯值输入，不依赖视图状态。
 
 import Foundation
 
-/// 主标题后的复制按钮。
 struct PreviewHeaderCopy {
     let text: String
     let help: String
@@ -44,7 +40,7 @@ enum PreviewHeaderCopyAction {
     }
 }
 
-/// 预览顶栏主标题：各类型都尽量给出内容身份，而不是类别名。
+/// 顶栏主标题：各类型优先给出内容身份，而非类别名。
 enum PreviewHeaderTitle {
     @MainActor
     static func mainTitle(

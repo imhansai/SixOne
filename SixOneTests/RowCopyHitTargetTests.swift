@@ -1,4 +1,3 @@
-//
 //  RowCopyHitTargetTests.swift
 //  SixOneTests
 

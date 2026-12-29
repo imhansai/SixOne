@@ -1,4 +1,3 @@
-//
 //  ByteCountFormatting.swift
 //  SixOne
 

@@ -1,10 +1,6 @@
-//
 //  SixOneSchemaV1.swift
 //  SixOne
-//
-//  V1 已冻结：不要再改这里的字段或索引。当前版本见 `SixOneSchemaV6`，
-//  各版本之间的迁移由 `SixOneMigrationPlan` 负责。
-//
+//  V1 已冻结：勿改字段/索引；当前版本见 `SixOneSchemaV8`，迁移由 `SixOneMigrationPlan` 负责。
 
 import Foundation
 import SwiftData
@@ -15,47 +11,45 @@ nonisolated enum SixOneSchemaV1: VersionedSchema {
 
     static var models: [any PersistentModel.Type] { [ClipboardItem.self] }
 
-    /// `nonisolated` 让后台读路径直接读；少数成员标 `@MainActor`，因创建依赖有序 UUID 与 `Localizer`。
+    /// `nonisolated` 供后台直接读；创建依赖有序 UUID 与 `Localizer`，少数成员标 `@MainActor`。
     @Model
     nonisolated final class ClipboardItem {
-        /// 两个独立单列索引：`recencyID` 供倒序取窗，`lastActivityAt` 供保留期裁剪。
-        /// 索引只在新建库时落盘，既有库需删库重建才生效。
+        /// 单列索引：`recencyID` 倒序取窗，`lastActivityAt` 保留期裁剪；仅新建库落盘，旧库需重建生效。
         #Index<ClipboardItem>([\.recencyID], [\.lastActivityAt])
 
         /// 稳定身份（UUIDv7）。
         var id: UUID
-        /// 排序键（UUIDv7）：创建时等于 id，触达时刷新。
+        /// 排序键（UUIDv7）：创建等于 id，触达时刷新。
         var recencyID: UUID
         var kindRaw: String
         var text: String?
-        /// RTF 富文本；外部存储避免拖慢主表与 WAL。
+        /// RTF 富文本；外部存储避免拖慢主表/WAL。
         @Attribute(.externalStorage) var attributedTextData: Data?
-        /// 单行化搜索快照：换行类字符换成空格，其余空白保留。
+        /// 单行搜索快照：换行替换为空格，其余空白保留。
         var searchText: String?
-        /// 位图原样数据；外部存储避免拖慢 WAL。
+        /// 位图原始数据；外部存储避免拖慢 WAL。
         @Attribute(.externalStorage) var imageData: Data?
         /// 列表缩略图，避免常驻原图。
         var thumbnailData: Data?
-        /// 单路径列；多文件条目恒等于 `filePaths.first`。
+        /// 单路径列；多文件条目恒为 `filePaths.first`。
         var filePath: String?
         var filePaths: [String]?
-        /// 文件条目的安全作用域 bookmark。
         var securityScopeBookmark: Data?
         var securityScopeBookmarks: Data?
-        /// 路径搜索快照：多文件路径以空格连接。
+        /// 路径搜索快照：多文件以空格连接。
         var filePathsSearchText: String?
         var contentType: String?
-        /// 颜色条目的 NSColor 归档本体，归一形态以便跨来源去重。
+        /// 归一 NSColor 归档，便于跨来源去重。
         var colorData: Data?
         var sourceAppBundleIdentifier: String?
         var sourceAppName: String?
         /// 首次捕获时间，之后不变。
         var firstCapturedAt: Date
-        /// 最近触达时间；列表副标题与保留期裁剪使用。
+        /// 最近触达时间；用于副标题与保留期裁剪。
         var lastActivityAt: Date
-        /// 列表标题快照；nil 时现算，避免列表常驻超大正文。
+        /// 列表标题快照；nil 时现算，避免常驻超大正文。
         var titleSnapshot: String?
-        /// 去重 key 快照；外部重复拷贝可等值查询，为空不参与去重。
+        /// 去重 key 快照；供重复拷贝等值查询，空值不参与去重。
         var contentKeySnapshot: String?
 
         // MARK: - 初始化
@@ -83,7 +77,7 @@ nonisolated enum SixOneSchemaV1: VersionedSchema {
             self.searchText = nil
             self.imageData = imageData
             self.thumbnailData = thumbnailData
-            // 收敛成 filePath 恒为首个文件。
+            // filePath 恒为首个文件。
             self.filePath = filePath ?? filePaths?.first
             self.filePaths = filePaths
             self.contentType = contentType
@@ -115,7 +109,7 @@ nonisolated enum SixOneSchemaV1: VersionedSchema {
             return formatter
         }()
 
-        /// 全部文件路径：多文件返回全部，单文件/图片一条，非文件为空。
+        /// 全部文件路径：多文件全部、单文件/图片一条，非文件为空。
         var allFilePaths: [String] {
             if let filePaths, !filePaths.isEmpty { return filePaths }
             return filePath.map { [$0] } ?? []
@@ -130,7 +124,7 @@ nonisolated enum SixOneSchemaV1: VersionedSchema {
 
         // MARK: - 内容身份与去重
 
-        /// 去重稳定标识；文本用 SHA256，避免超大文本驻留内存。
+        /// 去重标识；文本哈希 SHA256，避免超大文本驻留内存。
         var contentKey: String {
             Self.contentKey(
                 kind: kind,
@@ -152,7 +146,7 @@ nonisolated enum SixOneSchemaV1: VersionedSchema {
             case .text:
                 return "t:" + sha256Hex(text ?? "")
             case .file:
-                // 排序后哈希：文件顺序无关，也避免长路径串驻留内存。
+                // 排序后哈希：与顺序无关，且避免长路径串驻留内存。
                 return "f:" + sha256Hex(filePaths.sorted().joined(separator: "\n"))
             case .image:
                 guard let data = imageData else { return "i:" }
@@ -176,7 +170,7 @@ nonisolated enum SixOneSchemaV1: VersionedSchema {
 
         // MARK: - 标题与搜索快照
 
-        /// 列表标题；文件组按当前语言现算，避免旧快照停留在旧文案。
+        /// 列表标题；文件组按当前语言现算，避免快照停留旧文案。
         @MainActor
         var displayTitle: String {
             if kind == .file, fileCount > 1 { return computeTitle() }
@@ -207,7 +201,7 @@ nonisolated enum SixOneSchemaV1: VersionedSchema {
             return searchText
         }
 
-        /// 生成并写入去重快照，只在内容写入路径调用。
+        /// 生成并写入去重快照；仅内容写入路径调用。
         @discardableResult
         func refreshContentKey() -> String {
             let key = contentKey
@@ -222,10 +216,10 @@ nonisolated enum SixOneSchemaV1: VersionedSchema {
             return filePathsSearchText
         }
 
-        /// 单行化搜索文本：空格原样保留，全空白视为 nil。
+        /// 单行搜索文本：空格保留，全空白视为 nil。
         static func normalizedSearchText(_ raw: String?) -> String? {
             guard let raw else { return nil }
-            // 在 Scalar 层替换：CRLF 会被合成单个 Character，按 Character 处理会漏转。
+            // Scalar 层替换：CRLF 会合成单个 Character，按 Character 处理会漏转。
             let mappedScalars = raw.unicodeScalars.map { scalar -> Unicode.Scalar in
                 Self.searchLineSeparators.contains(scalar)
                     ? Unicode.Scalar(0x20)!
@@ -244,7 +238,7 @@ nonisolated enum SixOneSchemaV1: VersionedSchema {
 
         // MARK: - 标题生成
 
-        /// 空白折叠为单个空格，超过 `maxLength` 以 "..." 收尾。
+        /// 空白折叠为单空格，超长以 "..." 收尾。
         private static func singleLineTruncated(_ text: String, maxLength: Int = 200) -> String {
             let joined = text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
             return joined.count > maxLength ? String(joined.prefix(maxLength)) + "..." : joined
@@ -286,4 +280,4 @@ nonisolated enum SixOneSchemaV1: VersionedSchema {
     }
 }
 
-// 类型别名在 `SixOneSchemaV6.swift`；V1 只供迁移使用。
+// 类型别名在 `SixOneSchemaV8.swift`；V1 仅用于迁移。

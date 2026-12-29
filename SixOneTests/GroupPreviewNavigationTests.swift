@@ -1,4 +1,3 @@
-//
 //  GroupPreviewNavigationTests.swift
 //  SixOneTests
 

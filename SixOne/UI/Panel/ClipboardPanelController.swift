@@ -1,4 +1,3 @@
-//
 //  ClipboardPanelController.swift
 //  SixOne
 //  面板控制器：面板级动作、菜单命令与键盘执行；窗口生命周期在 `PanelWindowLifecycle`。
@@ -6,7 +5,6 @@
 import AppKit
 import SwiftUI
 
-/// 拖拽落定后的副作用计划。
 nonisolated struct PanelDragEndEffects: Equatable {
     let recordsExternalUse: Bool
     let hidesPanel: Bool
@@ -30,7 +28,6 @@ nonisolated struct PanelDragEndEffects: Equatable {
     }
 }
 
-/// 剪贴板面板控制：面板级动作、菜单命令与键盘 action。
 final class ClipboardPanelController: NSObject, NSWindowDelegate, PanelActionHandler, PanelKeyHandling, NSMenuItemValidation {
     private let panel: ClipboardPanel
     private let context: PanelContext
@@ -73,6 +70,8 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate, PanelActionHan
         quickPasteHintState: quickPasteHintState,
         cursor: cursor,
         sharing: sharing,
+        searchSession: searchSession,
+        settings: context.settings
     )
 
     private lazy var itemActions = PanelItemActions(
@@ -630,8 +629,7 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate, PanelActionHan
 
     func panelDidDismissFilterPopover() {
         guard panel.isVisible else { return }
-        // 系统 popover 会短暂成为 key；点面板内部关掉它时要把 key 收回面板，
-        // 点面板外面才交给焦点判定决定是否收起。
+        // 系统 popover 会短暂成为 key：点面板内收回 key，点面板外交给焦点判定。
         if panel.frame.contains(NSEvent.mouseLocation) {
             panel.makeKey()
             return

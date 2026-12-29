@@ -1,7 +1,5 @@
-//
 //  SourceApplication.swift
 //  SixOne
-//
 
 import AppKit
 

@@ -1,9 +1,6 @@
-//
 //  ClipboardHistoryWriter.swift
 //  SixOne
-//
 //  历史库写入口：去重、插入、触达与按 id 取数。
-//
 
 import Foundation
 import SwiftData
@@ -22,7 +19,7 @@ final class ClipboardHistoryWriter {
     let events: ClipboardHistoryEventBus
     private let logger = AppLog.logger("ClipboardHistoryWriter")
 
-    /// 条目写入/触达后通知缩略图调度；由装配处设置，避免反向依赖。
+    /// 条目写入/触达后通知缩略图调度；装配处设置，避免反向依赖。
     var onStored: ((ClipboardItem, PasteboardEntryParser.Entry) -> Void)?
     /// 写库失败出口；只传原因，不携带剪贴板内容。
     var onPersistenceFailure: ((String) -> Void)?
@@ -40,7 +37,7 @@ final class ClipboardHistoryWriter {
 
     // MARK: - 写库
 
-    /// 写盘：失败回滚并上报（`reportsFailure` 为 false 时只记日志）。返回是否落盘。
+    /// 写盘失败回滚并上报（`reportsFailure` 为 false 时只记日志）。
     @discardableResult
     func save(_ reason: String, reportsFailure: Bool = true) -> Bool {
         do {
@@ -133,7 +130,7 @@ final class ClipboardHistoryWriter {
         return true
     }
 
-    /// 写别名：只改元数据，不触达置顶、不刷新内容快照。返回是否落盘。
+    /// 写别名：只改元数据，不触达、不刷新快照。
     @discardableResult
     func setAlias(id: UUID, alias: String?) -> Bool {
         guard let item = fetchAliasItem(id: id) else { return false }
@@ -213,7 +210,7 @@ final class ClipboardHistoryWriter {
 
     // MARK: - 用户分组
 
-    /// 新建分组；名称归一化后要求非空且不重名，位置追加到末尾。
+    /// 新建分组：名称归一化后须非空且不重名，追加到末尾。
     @discardableResult
     func createCollection(named raw: String) -> Result<UUID, CollectionMutationFailure> {
         guard let name = CollectionNameNormalizer.normalized(raw) else {
@@ -356,7 +353,7 @@ final class ClipboardHistoryWriter {
         refreshedBookmarkKeys = refreshedBookmarkKeys.filter { !$0.hasPrefix(prefix) }
     }
 
-    /// 删除一条；已不存在视为已完成。返回是否落盘。
+    /// 删除一条；已不存在视为已完成。
     @discardableResult
     func delete(id: UUID) -> Bool {
         guard let item = fetchFullItem(id: id) else { return true }
@@ -424,8 +421,8 @@ final class ClipboardHistoryWriter {
         return fetchLogged("取置顶条目", { try context.fetch(descriptor) })
     }
 
-    /// 按 id 取轻量条目：本次取数不读大字段。
-    /// `propertiesToFetch` 只是部分取数，访问未列出的列仍会补取；要正文或位图走 `fetchFullItem`。
+    /// 按 id 取轻量条目：本次不读大字段。
+    /// `propertiesToFetch` 只是部分取数，未列出的列访问时仍会补取；要正文或位图请用 `fetchFullItem`。
     func fetchLightItem(id: UUID) -> ClipboardItem? {
         var descriptor = FetchDescriptor<ClipboardItem>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1

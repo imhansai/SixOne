@@ -1,9 +1,6 @@
-//
 //  AppActivationPolicy.swift
 //  SixOne
-//
 //  常规应用身份按持有者登记；最后一个离场时恢复菜单栏应用。
-//
 
 import AppKit
 

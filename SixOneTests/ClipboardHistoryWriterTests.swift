@@ -1,8 +1,6 @@
-//
 //  ClipboardHistoryWriterTests.swift
 //  SixOneTests
 //  写库失败必须回滚并收住事件，避免界面与磁盘分叉。
-//
 
 import AppKit
 import Foundation
@@ -248,7 +246,7 @@ struct ClipboardHistoryWriterTests {
         try context.save()
 
         let writer = ClipboardHistoryWriter(container: container, events: ClipboardHistoryEventBus())
-        // 可见置顶行只有 A / B / C；把 A 移到 B 后，隐藏的 X 仍排在 B 之前。
+        // 把可见的 A 移到 B 后，隐藏的 X 仍排在 B 前。
         #expect(writer.movePinned(id: items[0].id, relativeTo: items[2].id, placement: .after))
         let stored = try context.fetch(FetchDescriptor<ClipboardItem>())
             .filter { $0.pinnedAt != nil }

@@ -1,4 +1,3 @@
-//
 //  ClipboardListViewTests.swift
 //  SixOneTests
 //  整条列表视图在离屏窗口装配一次，兜底视图树与行宿主接线。

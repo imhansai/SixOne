@@ -1,9 +1,6 @@
-//
 //  HotKeyEventMonitor.swift
 //  SixOne
-//
 //  全局按键事件的安装口；抽成协议便于测试断言安装与分发。
-//
 
 import Carbon.HIToolbox
 

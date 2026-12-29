@@ -1,9 +1,6 @@
-//
 //  ShottrIntegration.swift
 //  SixOne
-//
 //  Shottr 深链：复制图片后让它从剪贴板加载。
-//
 
 import AppKit
 

@@ -1,9 +1,6 @@
-//
 //  PreviewPresentationState.swift
 //  SixOne
-//
 //  预览呈现状态：当前条目、格式开关与安全作用域 URL。
-//
 
 import Foundation
 import Observation

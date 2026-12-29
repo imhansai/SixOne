@@ -1,11 +1,10 @@
-//
 //  PreviewDetailView.swift
 //  SixOne
 
 import AppKit
 import SwiftUI
 
-/// 预览内容视图：顶栏 + 内容区；文本可内联编辑，文件按类型选渲染器，自身不带玻璃材质。
+/// 预览内容视图：顶栏 + 内容区；文本可内联编辑，文件按类型选渲染器，自身无玻璃材质。
 struct PreviewDetailView: View {
     let item: ClipboardItem
     let context: PanelContext
@@ -125,7 +124,7 @@ struct PreviewDetailView: View {
         return groupURLs.indices.contains(index)
     }
 
-    /// 条目或组内下标变化时重新补齐元数据；替代原来的 onAppear + onChange 双份。
+    /// 条目或组内下标变化时重新补齐元数据；取代 onAppear + onChange 双份。
     private var metadataTaskID: String {
         "\(item.id.uuidString)-\(previewState.groupFileIndex.map(String.init) ?? "overview")"
     }
@@ -150,7 +149,6 @@ struct PreviewDetailView: View {
         return previewState.viewingGroupFilePosition
     }
 
-    /// 进入或切换组内文件时浮出位置。
     private func revealGroupFilePosition() {
         groupPositionRevealID += 1
         guard groupFilePosition != nil else {
@@ -180,7 +178,6 @@ struct PreviewDetailView: View {
         }
     }
 
-    /// 副标题只显示内容摘要；时间只在 tooltip。
     private var subtitle: String? { contentSummary }
 
     /// hover 时先显示原副标题，再分行显示时间；非文件类型没有修改时间。
